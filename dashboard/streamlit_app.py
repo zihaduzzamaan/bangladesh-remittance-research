@@ -1,6 +1,7 @@
-"""Interactive Plotly & Streamlit dashboard for Bangladesh Workers' Remittances (Jul 2015 - Jun 2025)."""
+"""Bangladesh Workers' Remittance Observatory (2015-2025) — Plotly & Streamlit analytical UI."""
 
 from pathlib import Path
+import html
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -8,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 st.set_page_config(
-    page_title="Bangladesh Remittance Trends (2015–2025)",
+    page_title="Bangladesh Remittance Observatory (2015–2025)",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -22,7 +23,7 @@ CALENDAR_MONTH_ORDER = [
     "July", "August", "September", "October", "November", "December",
 ]
 
-# Design tokens (Operate mode — restrained, high-contrast academic palette)
+# Design tokens (restrained academic palette with verified >=4.5:1 contrast)
 NAVY = "#1B4965"
 TEAL = "#2A9D8F"
 CORAL = "#C84B31"
@@ -32,52 +33,123 @@ INK = "#0F172A"
 GRID = "#E2E8F0"
 SURFACE = "#F8FAFC"
 
+# Documented historical regime milestones verified in the research paper
+POLICY_MILESTONES = [
+    ("2019-07-01", "Jul 2019: 2% Cash Incentive", NAVY),
+    ("2020-04-01", "Apr 2020: Lockdown Dip", CORAL),
+    ("2020-07-01", "Jul 2020: Pandemic Surge", TEAL),
+    ("2022-01-01", "Jan 2022: 2.5% Incentive", AMBER),
+]
+
 CUSTOM_CSS = """
 <style>
   ::selection { background: #DBEAFE; color: #0F172A; }
   :focus-visible { outline: 2px solid #1B4965 !important; outline-offset: 2px !important; }
-  .block-container { padding-top: 2rem; padding-bottom: 2.5rem; max-width: 1280px; }
+  .block-container { padding-top: 1.75rem; padding-bottom: 2.5rem; max-width: 1280px; }
   h1 {
-    font-size: 1.72rem !important;
+    font-size: 1.85rem !important;
     font-weight: 700 !important;
-    letter-spacing: -0.02em !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.18 !important;
     color: #0F172A !important;
-    margin-bottom: 0.25rem !important;
+    margin-bottom: 0.35rem !important;
   }
-  .lead-subtitle {
-    color: #475569;
-    font-size: 0.92rem;
-    line-height: 1.5;
-    max-width: 74ch;
+  .scope-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    padding: 0.6rem 0.9rem;
+    margin-bottom: 1.15rem;
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    color: #334155;
+    line-height: 1.45;
+  }
+  .scope-bar strong { color: #0F172A; font-weight: 600; }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr 1fr 1fr;
+    gap: 0.75rem;
     margin-bottom: 1.25rem;
   }
-  div[data-testid="stMetric"] {
+  @media (max-width: 960px) {
+    .kpi-strip { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .kpi-strip { grid-template-columns: 1fr; }
+  }
+  .kpi-anchor {
+    background-color: #1B4965;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 1rem 1.15rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-anchor-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #DBEAFE;
+    margin-bottom: 0.25rem;
+  }
+  .kpi-anchor-value {
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #FFFFFF;
+    margin-bottom: 0.3rem;
+  }
+  .kpi-anchor-sub {
+    font-size: 0.8rem;
+    color: #E2E8F0;
+  }
+  .kpi-tile {
     background-color: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 8px;
+    padding: 0.95rem 1.05rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-tile-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 0.25rem;
+  }
+  .kpi-tile-value {
+    font-size: 1.42rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #0F172A;
+    margin-bottom: 0.3rem;
+  }
+  .kpi-tile-sub {
+    font-size: 0.78rem;
+    color: #475569;
+  }
+  .clarify-box {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
     padding: 0.85rem 1rem;
-    font-variant-numeric: tabular-nums;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: #1E293B;
+    max-width: 74ch;
   }
-  div[data-testid="stMetricLabel"] p {
-    color: #475569 !important;
-    font-size: 0.8rem !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.01em;
-  }
-  div[data-testid="stMetricValue"] {
-    color: #0F172A !important;
-    font-size: 1.55rem !important;
-    font-weight: 700 !important;
-    font-variant-numeric: tabular-nums;
-  }
-  div[data-testid="stMetricDelta"] {
-    color: #475569 !important;
-    font-size: 0.78rem !important;
+  .clarify-box h4 {
+    margin: 0 0 0.35rem 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0F172A;
   }
   .stTabs [data-baseweb="tab-list"] {
     gap: 0.5rem;
     border-bottom: 1px solid #E2E8F0;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.85rem;
   }
   .stTabs [data-baseweb="tab"] {
     font-weight: 600;
@@ -117,7 +189,7 @@ def load_data(csv_path: str) -> pd.DataFrame:
     return df.sort_values("date").reset_index(drop=True)
 
 
-def apply_chart_theme(fig: go.Figure, title: str, x_title: str, y_title: str, height: int = 385) -> go.Figure:
+def apply_chart_theme(fig: go.Figure, title: str, x_title: str, y_title: str, height: int = 390) -> go.Figure:
     """Apply consistent high-contrast academic typography, hover styling, and subtle gridlines."""
     fig.update_layout(
         title=dict(text=title, font=dict(size=15, color=INK, family="Inter, Segoe UI, Arial, sans-serif"), x=0.0),
@@ -127,7 +199,7 @@ def apply_chart_theme(fig: go.Figure, title: str, x_title: str, y_title: str, he
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=height,
-        margin=dict(l=44, r=18, t=54, b=42),
+        margin=dict(l=44, r=18, t=58, b=42),
         hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#CBD5E1", font=dict(color=INK, size=12)),
         font=dict(family="Inter, Segoe UI, Arial, sans-serif", color=INK),
     )
@@ -178,8 +250,22 @@ def compute_seasonal_summary(df_sel: pd.DataFrame) -> pd.DataFrame:
     return seasonal
 
 
-def build_monthly_trend_fig(df_sel: pd.DataFrame, show_ma: bool, show_mean: bool) -> go.Figure:
-    """Build interactive monthly time-series chart."""
+def compute_peak_month_drift(df_sel: pd.DataFrame) -> pd.DataFrame:
+    """Identify the peak inflow month inside each selected fiscal year."""
+    rows = []
+    for fy, grp in df_sel.groupby("fiscal_year", sort=False):
+        pk = grp.loc[grp["remittance_usd_million"].idxmax()]
+        rows.append({
+            "Fiscal Year": fy,
+            "Peak Month": pk["month"],
+            "Calendar Date": pk["date"].strftime("%b %Y"),
+            "Peak Inflow ($M)": round(float(pk["remittance_usd_million"]), 2),
+        })
+    return pd.DataFrame(rows)
+
+
+def build_monthly_trend_fig(df_sel: pd.DataFrame, show_ma: bool, show_mean: bool, show_milestones: bool) -> go.Figure:
+    """Build interactive monthly time-series chart with optional documented policy milestones."""
     fig = go.Figure()
     fig.add_trace(go.Scatter(
         x=df_sel["date"],
@@ -218,9 +304,33 @@ def build_monthly_trend_fig(df_sel: pd.DataFrame, show_ma: bool, show_mean: bool
             annotation_position="bottom right",
             annotation_font=dict(size=11, color=SLATE),
         )
-    apply_chart_theme(fig, "Monthly Workers' Remittance Inflows", "Month and Year", "Remittance (USD Million)", height=405)
+    if show_milestones:
+        min_d, max_d = df_sel["date"].min(), df_sel["date"].max()
+        for dt_str, label, col in POLICY_MILESTONES:
+            dt = pd.Timestamp(dt_str)
+            if min_d <= dt <= max_d:
+                fig.add_vline(
+                    x=dt,
+                    line_dash="dot",
+                    line_width=1.2,
+                    line_color=col,
+                    opacity=0.65,
+                )
+                fig.add_annotation(
+                    x=dt,
+                    y=1.0,
+                    yref="paper",
+                    text=label,
+                    showarrow=False,
+                    textangle=0,
+                    yanchor="bottom",
+                    font=dict(size=10, color=col),
+                    bgcolor="rgba(255,255,255,0.88)",
+                )
+
+    apply_chart_theme(fig, "Monthly Workers' Remittance Trajectory & Policy Regime Markers", "Month and Year", "Remittance (USD Million)", height=420)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",")
-    fig.update_layout(hovermode="x unified", legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+    fig.update_layout(hovermode="x unified", legend=dict(orientation="h", yanchor="bottom", y=1.05, xanchor="right", x=1))
     return fig
 
 
@@ -289,7 +399,7 @@ def build_seasonal_bar_fig(seasonal: pd.DataFrame, overall_mean: float) -> go.Fi
         annotation_position="top left",
         annotation_font=dict(size=11, color=CORAL),
     )
-    apply_chart_theme(fig, "Calendar-Month Mean Inflows & Descriptive Seasonal Index", "Calendar Month (Bar Labels = Seasonal Index %)", "Mean Inflow (USD Million)", height=395)
+    apply_chart_theme(fig, "Calendar-Month Mean Inflows & Descriptive Seasonal Index", "Calendar Month (Labels = Seasonal Index %)", "Mean Inflow (USD Million)", height=395)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",", range=[0, seasonal["mean_usd_m"].max() * 1.24])
     return fig
 
@@ -309,8 +419,49 @@ def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str]) -> go.Figure:
         labels=dict(x="Fiscal Month (July–June)", y="Fiscal Year", color="USD Million"),
     )
     fig.update_traces(hovertemplate="<b>%{y} — %{x}</b><br>Inflow: <b>$%{z:,.2f}M</b><extra></extra>")
-    apply_chart_theme(fig, "Monthly Remittance Heatmap (USD Million)", "Fiscal Month (July–June)", "Fiscal Year", height=420)
+    apply_chart_theme(fig, "Cross-Year Fiscal-Month Heatmap (USD Million)", "Fiscal Month (July–June)", "Fiscal Year", height=420)
     return fig
+
+
+def render_kpi_strip(
+    total_b: float,
+    n_obs: int,
+    decade_delta_str: str,
+    mean_m: float,
+    med_m: float,
+    cv_pct: float | None,
+    max_row: pd.Series,
+    min_row: pd.Series,
+    seasonal_top_str: str,
+) -> None:
+    """Render an asymmetric anchor KPI band matching the research editorial hierarchy."""
+    cv_txt = f"Median ${med_m:,.2f}M · CV {cv_pct:.2f}%" if cv_pct is not None else f"Median ${med_m:,.2f}M"
+    spread_ratio = max_row["remittance_usd_million"] / min_row["remittance_usd_million"]
+    html_block = f"""
+    <div class="kpi-strip">
+      <div class="kpi-anchor">
+        <div class="kpi-anchor-label">Cumulative Formal Volume</div>
+        <div class="kpi-anchor-value">${total_b:,.2f}B</div>
+        <div class="kpi-anchor-sub">N = {n_obs} verified monthly records · {html.escape(decade_delta_str)}</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-tile-label">Monthly Average &amp; Dispersion</div>
+        <div class="kpi-tile-value">${mean_m:,.2f}M</div>
+        <div class="kpi-tile-sub">{html.escape(cv_txt)}</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-tile-label">Observed Range (Peak / Trough)</div>
+        <div class="kpi-tile-value">${max_row['remittance_usd_million']:,.2f}M</div>
+        <div class="kpi-tile-sub">{max_row['date'].strftime('%b %Y')} peak vs. ${min_row['remittance_usd_million']:,.2f}M ({min_row['date'].strftime('%b %Y')}, {spread_ratio:.2f}x)</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-tile-label">Descriptive Seasonal Peak</div>
+        <div class="kpi-tile-value">{html.escape(seasonal_top_str)}</div>
+        <div class="kpi-tile-sub">Index &gt; 100 indicates above-mean month</div>
+      </div>
+    </div>
+    """
+    st.markdown(html_block, unsafe_allow_html=True)
 
 
 def main() -> None:
@@ -324,38 +475,53 @@ def main() -> None:
     df_full = load_data(str(csv_path))
     all_fys = list(df_full["fiscal_year"].unique())
 
-    st.title("Bangladesh Workers' Remittance Trends & Seasonal Patterns (2015–2025)")
+    st.title("Bangladesh Workers' Remittance Observatory (2015–2025)")
     st.markdown(
-        '<p class="lead-subtitle">Verified official monthly workers\' remittance inflows from Bangladesh Bank '
-        '(July 2015 – June 2025, <i>N</i> = 120, measured in USD million). Descriptive &amp; exploratory companion.</p>',
+        '<div class="scope-bar">'
+        '<span><strong>Primary Authority:</strong> Bangladesh Bank Statistics Dept.</span>'
+        '<span><strong>Window:</strong> Jul 2015 – Jun 2025 (10 Fiscal Years, <em>N</em> = 120)</span>'
+        '<span><strong>Unit:</strong> USD Million Only</span>'
+        '<span><strong>Method Scope:</strong> Descriptive &amp; Exploratory (Non-Causal)</span>'
+        '</div>',
         unsafe_allow_html=True,
     )
 
     with st.sidebar:
-        st.header("Analysis Filters")
-        preset = st.radio(
-            "Period Preset",
-            options=["All 10 Years (FY16–FY25)", "Post-Incentive (FY20–FY25)", "Recent 3 Years (FY23–FY25)", "Custom Selection"],
+        st.header("Regime & Period Filters")
+        regime = st.radio(
+            "Macroeconomic Regime Lens",
+            options=[
+                "Full Decade (FY16–FY25)",
+                "Pre-Incentive Regime (FY16–FY19)",
+                "Incentive & Pandemic Era (FY20–FY22)",
+                "Recent Surge & Adjustment (FY23–FY25)",
+                "Custom Selection",
+            ],
             index=0,
         )
-        if preset == "All 10 Years (FY16–FY25)":
+        if regime == "Full Decade (FY16–FY25)":
             default_fys = all_fys
-        elif preset == "Post-Incentive (FY20–FY25)":
-            default_fys = all_fys[4:]
-        elif preset == "Recent 3 Years (FY23–FY25)":
-            default_fys = all_fys[-3:]
+        elif regime == "Pre-Incentive Regime (FY16–FY19)":
+            default_fys = all_fys[:4]
+        elif regime == "Incentive & Pandemic Era (FY20–FY22)":
+            default_fys = all_fys[4:7]
+        elif regime == "Recent Surge & Adjustment (FY23–FY25)":
+            default_fys = all_fys[7:]
         else:
             default_fys = all_fys
 
         selected_fys = st.multiselect(
-            "Fiscal Years",
+            "Fiscal Years (July–June)",
             options=all_fys,
             default=default_fys,
-            disabled=(preset != "Custom Selection"),
+            disabled=(regime != "Custom Selection"),
         )
         selected_months = st.multiselect("Calendar Months", options=CALENDAR_MONTH_ORDER, default=CALENDAR_MONTH_ORDER)
-        show_ma = st.checkbox("Show 12-Month Trailing Average", value=True)
-        show_mean = st.checkbox("Show Selection Mean Line", value=True)
+
+        st.subheader("Visual Overlays")
+        show_ma = st.checkbox("12-Month Trailing Average", value=True)
+        show_mean = st.checkbox("Selection Mean Line", value=True)
+        show_milestones = st.checkbox("Policy & Pandemic Milestones", value=True)
 
         if not selected_fys or not selected_months:
             st.warning("Select at least one fiscal year and one calendar month to render charts.")
@@ -367,7 +533,7 @@ def main() -> None:
 
         st.divider()
         st.download_button(
-            label="Export Filtered Data (CSV)",
+            label="Export Filtered CSV",
             data=df_sel.to_csv(index=False).encode("utf-8"),
             file_name="bangladesh_remittances_filtered.csv",
             mime="text/csv",
@@ -382,18 +548,41 @@ def main() -> None:
     min_row = df_sel.loc[df_sel["remittance_usd_million"].idxmin()]
     max_row = df_sel.loc[df_sel["remittance_usd_million"].idxmax()]
 
-    mean_sub = f"Median ${med_m:,.2f}M · CV {cv_pct:.2f}%" if cv_pct is not None else f"Median ${med_m:,.2f}M"
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Cumulative Total", f"${total_b:,.2f}B", f"N = {len(df_sel)} monthly observations", delta_color="off")
-    c2.metric("Mean Monthly Inflow", f"${mean_m:,.2f}M", mean_sub, delta_color="off")
-    c3.metric("Peak Month", f"${max_row['remittance_usd_million']:,.2f}M", max_row["date"].strftime("%b %Y"), delta_color="off")
-    c4.metric("Lowest Month", f"${min_row['remittance_usd_million']:,.2f}M", min_row["date"].strftime("%b %Y"), delta_color="off")
+    annual = compute_annual_summary(df_sel, df_full)
+    seasonal = compute_seasonal_summary(df_sel)
 
-    tab1, tab2, tab3 = st.tabs(["Trends & Annual Growth", "Seasonality & Heatmap", "Data & Methodology"])
+    if len(annual) >= 2:
+        first_fy_b = float(annual.iloc[0]["annual_total_usd_b"])
+        last_fy_b = float(annual.iloc[-1]["annual_total_usd_b"])
+        span_pct = ((last_fy_b - first_fy_b) / first_fy_b) * 100.0
+        decade_delta_str = f"{annual.iloc[0]['fiscal_year']} (${first_fy_b:.2f}B) → {annual.iloc[-1]['fiscal_year']} (${last_fy_b:.2f}B, {span_pct:+.1f}%)"
+    else:
+        decade_delta_str = f"{annual.iloc[0]['fiscal_year']} selected"
+
+    top_s = seasonal.loc[seasonal["seasonal_index_pct"].idxmax()]
+    seasonal_top_str = f"{top_s['month_short']} ({top_s['seasonal_index_pct']:.1f}%)"
+
+    render_kpi_strip(
+        total_b=total_b,
+        n_obs=len(df_sel),
+        decade_delta_str=decade_delta_str,
+        mean_m=mean_m,
+        med_m=med_m,
+        cv_pct=cv_pct,
+        max_row=max_row,
+        min_row=min_row,
+        seasonal_top_str=seasonal_top_str,
+    )
+
+    tab1, tab2, tab3, tab4 = st.tabs([
+        "Trajectory & Annual Growth",
+        "Seasonality & Peak Drift",
+        "Data Tables",
+        "Research Scope & Clarification",
+    ])
 
     with tab1:
-        st.plotly_chart(build_monthly_trend_fig(df_sel, show_ma, show_mean), width="stretch")
-        annual = compute_annual_summary(df_sel, df_full)
+        st.plotly_chart(build_monthly_trend_fig(df_sel, show_ma, show_mean, show_milestones), width="stretch")
         g_df = annual.dropna(subset=["yoy_growth_pct"])
         col_a, col_b = st.columns(2)
         col_a.plotly_chart(build_annual_tot_fig(annual), width="stretch")
@@ -404,22 +593,26 @@ def main() -> None:
                 st.plotly_chart(build_annual_growth_fig(g_df), width="stretch")
 
     with tab2:
-        seasonal = compute_seasonal_summary(df_sel)
-        st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m), width="stretch")
-        st.plotly_chart(build_heatmap_fig(df_sel, all_fys), width="stretch")
+        col_s1, col_s2 = st.columns([1.45, 1.0])
+        with col_s1:
+            st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m), width="stretch")
+        with col_s2:
+            st.markdown("#### Intra-Year Peak Month Migration")
+            st.caption("Tracks how each fiscal year's highest-inflow month shifted earlier across the decade (May–June in FY2016–19 toward March–April in FY2022–25).")
+            st.dataframe(compute_peak_month_drift(df_sel), width="stretch", hide_index=True)
 
-    with tab3:
-        st.subheader("Research Question & Interpretive Scope")
+        st.plotly_chart(build_heatmap_fig(df_sel, all_fys), width="stretch")
         st.markdown(
-            "**Central Research Question:** *How have monthly workers' remittance inflows in Bangladesh changed "
-            "over the period July 2015 to June 2025, and what recurring seasonal patterns can be identified?*\n\n"
-            "- **Descriptive Scope:** Seasonal indices above `100%` highlight months averaging above the overall mean; "
-            "they summarize historical regularities rather than causal proof.\n"
-            "- **Data Integrity:** All `120` monthly observations match Bangladesh Bank's July 2025 and June 2025 reports (`USD million`); "
-            "for `FY2015-16`, summed monthly Annexure-II inflows (`USD 14,806.83M`) and Annexure-I's adjusted annual total (`USD 14,931.18M`) "
-            "are both preserved transparently."
+            '<div class="clarify-box">'
+            '<h4>Seasonal Interpretation Clarification</h4>'
+            'Calendar-month indices measure recurring historical averages relative to the selection mean (Index = 100%). '
+            'Elevated averages in June (112.27%), May (109.83%), and March (105.53%) align contextually with June fiscal year-end settlements '
+            'and the backward shift of lunar Eid festivals across the Gregorian calendar, and should not be read as direct causal proof.'
+            '</div>',
+            unsafe_allow_html=True,
         )
 
+    with tab3:
         annual_disp = annual.rename(columns={
             "fiscal_year": "Fiscal Year",
             "months": "Months",
@@ -443,13 +636,13 @@ def main() -> None:
 
         col_t1, col_t2 = st.columns(2)
         with col_t1:
-            st.markdown("**Fiscal-Year Summary**")
+            st.markdown("#### Fiscal-Year Summary")
             st.dataframe(annual_disp, width="stretch", hide_index=True)
         with col_t2:
-            st.markdown("**Calendar-Month Seasonal Summary**")
+            st.markdown("#### Calendar-Month Seasonal Summary")
             st.dataframe(seasonal_disp, width="stretch", hide_index=True)
 
-        st.markdown("**Filtered Monthly Observations**")
+        st.markdown("#### Filtered Monthly Observations")
         df_disp = (
             df_sel.assign(date=df_sel["date"].dt.strftime("%Y-%m-%d"))
             .rename(columns={
@@ -465,6 +658,28 @@ def main() -> None:
             .round(2)
         )
         st.dataframe(df_disp, width="stretch", hide_index=True)
+
+    with tab4:
+        col_c1, col_c2 = st.columns(2)
+        with col_c1:
+            st.markdown("#### Research Questions & Analytical Scope")
+            st.markdown(
+                "**Central Question:** *How have monthly workers' remittance inflows in Bangladesh changed over the period "
+                "July 2015 to June 2025, and what recurring seasonal patterns can be identified?*\n\n"
+                "- **SQ1 (Trend & Dispersion):** Ten-year path, central tendency, and dispersion (`N = 120`).\n"
+                "- **SQ2 (Annual Growth):** Fiscal-year totals and YoY swings (`FY2015–16` to `FY2024–25`).\n"
+                "- **SQ3 (Seasonality):** Above- and below-mean calendar months via descriptive seasonal indices.\n"
+                "- **SQ4 (Cross-Year Migration):** Peak-month shifts and monthly volatility."
+            )
+        with col_c2:
+            st.markdown("#### Methodological Boundaries & Data Audit")
+            st.markdown(
+                "- **Authentic Central Bank Series Only:** All values reflect official Bangladesh Bank formal banking inflows (`USD million`), "
+                "excluding informal *hundi* transfers and synthetic or interpolated observations.\n"
+                "- **FY2015–16 Departmental Transition:** Compilation shifted from FEPD to the Statistics Department in mid-2016; summed Annexure-II "
+                "months (`USD 14,806.83M`) and Annexure-I's revised annual figure (`USD 14,931.18M`, `0.83%` gap) are both preserved transparently.\n"
+                "- **Cross-Source Verification:** `100%` match with Bangladesh Bank's June 2025 report and `35/36` exact match with *Monthly Economic Trends* Table XVIII (`Mar 2020`: `1,276.29M` vs. `1,276.26M`)."
+            )
 
 
 if __name__ == "__main__":
