@@ -84,16 +84,15 @@ CUSTOM_CSS = """
   .scope-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 1.1rem;
-    padding: 0.55rem 0.85rem;
-    margin-top: 0.35rem;
-    margin-bottom: 0.85rem;
-    background-color: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-radius: 8px;
-    font-size: 0.82rem;
-    color: #334155;
-    line-height: 1.45;
+    gap: 0.25rem 0.65rem;
+    padding: 0;
+    margin-top: 0.1rem;
+    margin-bottom: 0.65rem;
+    background: transparent;
+    border: none;
+    font-size: 0.78rem;
+    color: #475569;
+    line-height: 1.4;
   }
   .scope-bar strong { color: #0F172A; font-weight: 600; }
   .kpi-strip {
@@ -363,16 +362,17 @@ CUSTOM_CSS = """
       padding-bottom: 1.5rem !important;
     }
     .scope-bar {
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.78rem;
-      padding: 0.55rem 0.75rem;
+      flex-direction: row;
+      gap: 0.2rem 0.5rem;
+      font-size: 0.74rem;
+      margin-bottom: 0.5rem;
     }
-    .kpi-strip { grid-template-columns: 1fr; gap: 0.5rem; }
-    .kpi-anchor { padding: 0.85rem 0.95rem; }
-    .kpi-anchor-value { font-size: 1.52rem; }
-    .kpi-tile { padding: 0.8rem 0.9rem; }
-    .kpi-tile-value { font-size: 1.24rem; }
+    .kpi-strip { grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+    .kpi-anchor { padding: 0.7rem 0.78rem; }
+    .kpi-anchor-value { font-size: 1.32rem; }
+    .kpi-tile { padding: 0.7rem 0.78rem; }
+    .kpi-tile-value { font-size: 1.14rem; }
+    .kpi-anchor-sub, .kpi-tile-sub { font-size: 0.71rem; line-height: 1.3; }
     .stTabs [data-baseweb="tab"] { font-size: 0.84rem; padding: 0.45rem 0.68rem; }
     input, select, textarea { font-size: 16px !important; }
   }
@@ -991,32 +991,32 @@ def render_kpi_strip(
     seasonal_top_str: str,
     is_synthetic: bool = False,
 ) -> None:
-    """Render responsive focal KPI band."""
+    """Render minimal responsive focal KPI strip."""
     cv_txt = f"Med ${med_m:,.0f}M · CV {cv_pct:.1f}%" if cv_pct is not None else f"Med ${med_m:,.0f}M"
     spread_ratio = max_row["remittance_usd_million"] / min_row["remittance_usd_million"]
-    anchor_lbl = "Simulated Volume (Synthetic Demo)" if is_synthetic else "Cumulative Formal Volume"
-    obs_lbl = "simulated rows" if is_synthetic else "verified months"
+    anchor_lbl = "Synthetic Total" if is_synthetic else "Total Inflow"
+    obs_unit = "rows" if is_synthetic else "mos"
     html_block = f"""
     <div class="kpi-strip">
       <div class="kpi-anchor">
         <div class="kpi-anchor-label">{anchor_lbl}</div>
         <div class="kpi-anchor-value">${total_b:,.2f}B</div>
-        <div class="kpi-anchor-sub">N = {n_obs:,} {obs_lbl} · {html.escape(decade_delta_str)}</div>
+        <div class="kpi-anchor-sub">{n_obs:,} {obs_unit} · {html.escape(decade_delta_str)}</div>
       </div>
       <div class="kpi-tile">
-        <div class="kpi-tile-label">Monthly Average</div>
+        <div class="kpi-tile-label">Monthly Mean</div>
         <div class="kpi-tile-value">${mean_m:,.2f}M</div>
         <div class="kpi-tile-sub">{html.escape(cv_txt)}</div>
       </div>
       <div class="kpi-tile">
-        <div class="kpi-tile-label">Peak vs. Trough</div>
+        <div class="kpi-tile-label">Peak / Trough</div>
         <div class="kpi-tile-value">${max_row['remittance_usd_million']:,.2f}M</div>
-        <div class="kpi-tile-sub">{max_row['date'].strftime('%b %Y')} vs. ${min_row['remittance_usd_million']:,.2f}M ({min_row['date'].strftime('%b %Y')}, {spread_ratio:.2f}x)</div>
+        <div class="kpi-tile-sub">{max_row['date'].strftime("%b '%y")} vs ${min_row['remittance_usd_million']:,.0f}M ({min_row['date'].strftime("%b '%y")} · {spread_ratio:.2f}x)</div>
       </div>
       <div class="kpi-tile">
         <div class="kpi-tile-label">Seasonal Peak</div>
         <div class="kpi-tile-value">{html.escape(seasonal_top_str)}</div>
-        <div class="kpi-tile-sub">Index &gt; 100 = above-mean month</div>
+        <div class="kpi-tile-sub">Above-mean index</div>
       </div>
     </div>
     """
@@ -1030,26 +1030,25 @@ def main() -> None:
     synthetic_path = resolve_dataset_path("data/synthetic_demo/remittance_synthetic_2500.csv")
 
     if official_path is None:
-        st.error("Official dataset `remittance_cleaned.csv` not found. Verify `data/processed/remittance_cleaned.csv` exists.")
+        st.error("Official dataset `remittance_cleaned.csv` not found.")
         st.stop()
 
-    dataset_options = ["Official Data (N = 120)"]
+    dataset_options = ["Official (N = 120)"]
     if synthetic_path is not None:
-        dataset_options.append("Synthetic Demo (N = 2,500)")
+        dataset_options.append("Synthetic (N = 2,500)")
 
-    st.title("Bangladesh Workers' Remittance Observatory (2015–2025)")
+    st.title("Bangladesh Remittance Observatory (2015–2025)")
 
-    # Auto-responsive top control bar (no manual mobile toggle)
-    c_mode, c_regime = st.columns([1.15, 1.45])
+    c_mode, c_regime = st.columns([1.05, 1.45])
     with c_mode:
         dataset_mode = st.segmented_control(
-            "Dataset Source",
+            "Dataset",
             options=dataset_options,
             default=dataset_options[0],
         ) or dataset_options[0]
     with c_regime:
         regime = st.segmented_control(
-            "Macro Regime",
+            "Regime",
             options=["All 10Y", "FY16–19", "FY20–22", "FY23–25"],
             default="All 10Y",
         ) or "All 10Y"
@@ -1068,29 +1067,30 @@ def main() -> None:
     else:
         preset_fys = all_fys[7:]
 
-    # Interactive touch-friendly filters directly reachable on mobile without opening a cramped sidebar
-    with st.expander("Filters & CSV Export (Years · Months · Download)", expanded=False):
+    # Filters & CSV export live in the left sidebar (desktop & mobile) to keep main view minimal
+    with st.sidebar:
+        st.header("Filters & Export")
         fy_short_map = {fy.replace("FY", ""): fy for fy in all_fys}
         preset_short_fys = [fy.replace("FY", "") for fy in preset_fys]
         picked_fy_shorts = st.pills(
-            "Fiscal Years (July–June)",
+            "Fiscal Years (Jul–Jun)",
             options=list(fy_short_map.keys()),
             selection_mode="multi",
             default=preset_short_fys,
-            key=f"fy_pills_{regime}_{len(all_fys)}",
+            key=f"sb_fy_pills_{regime}_{len(all_fys)}",
         )
         selected_fys = [fy_short_map[s] for s in picked_fy_shorts]
 
         month_scope = st.segmented_control(
             "Calendar Months",
-            options=["All 12", "Peak (Mar, May, Jun)", "Trough (Sep, Nov, Feb)", "Custom"],
+            options=["All 12", "Peak", "Trough", "Custom"],
             default="All 12",
         ) or "All 12"
         if month_scope == "All 12":
             selected_months = CALENDAR_MONTH_ORDER
-        elif month_scope == "Peak (Mar, May, Jun)":
+        elif month_scope == "Peak":
             selected_months = ["March", "May", "June"]
-        elif month_scope == "Trough (Sep, Nov, Feb)":
+        elif month_scope == "Trough":
             selected_months = ["February", "September", "November"]
         else:
             short_to_full = {m[:3]: m for m in CALENDAR_MONTH_ORDER}
@@ -1102,31 +1102,16 @@ def main() -> None:
             )
             selected_months = [short_to_full[s] for s in picked_short]
 
-        if selected_fys and selected_months:
-            df_export_preview = df_full[df_full["fiscal_year"].isin(selected_fys) & df_full["month"].isin(selected_months)]
-            export_name = "bangladesh_remittances_synthetic_2500_filtered.csv" if is_synthetic else "bangladesh_remittances_official_filtered.csv"
-            st.download_button(
-                label="Export Filtered CSV",
-                data=df_export_preview.to_csv(index=False).encode("utf-8"),
-                file_name=export_name,
-                mime="text/csv",
-                key="main_export_csv",
-                width="stretch",
-            )
-
     if not selected_fys or not selected_months:
-        st.warning("Select at least one fiscal year and one calendar month to render charts.")
+        st.warning("Select at least one fiscal year and calendar month in the left sidebar.")
         st.stop()
 
     df_sel = df_full[
         df_full["fiscal_year"].isin(selected_fys) & df_full["month"].isin(selected_months)
     ].copy()
 
-    # Compact, non-overflowing sidebar snapshot
     with st.sidebar:
-        st.header("Selection Snapshot")
-        st.caption(f"Dataset: **{'Synthetic Demo (N=2,500)' if is_synthetic else 'Official BB (N=120)'}**")
-        st.caption(f"Scope: **{len(selected_fys)}** FYs · **{len(selected_months)}** Months · **{len(df_sel):,}** rows")
+        st.divider()
         export_name = "bangladesh_remittances_synthetic_2500_filtered.csv" if is_synthetic else "bangladesh_remittances_official_filtered.csv"
         st.download_button(
             label="Export Filtered CSV",
@@ -1136,27 +1121,15 @@ def main() -> None:
             key="sb_export_csv",
             width="stretch",
         )
-        st.divider()
-        st.caption("Official findings use solely `remittance_cleaned.csv` (`N = 120`). Mobile layout switches automatically at `<= 768px`.")
 
     if is_synthetic:
         st.markdown(
-            '<div class="scope-bar">'
-            '<span><strong>Mode:</strong> Isolated Synthetic Demo (<em>N</em> = 2,500, Seed 202506)</span>'
-            '<span><strong>Separation:</strong> Kept strictly separate from official findings</span>'
-            '<span><strong>Unit:</strong> USD Million</span>'
-            '</div>',
+            '<div class="scope-bar"><strong>Synthetic Demo</strong> · N = 2,500 (Seed 202506) · USD Million · Isolated from official results</div>',
             unsafe_allow_html=True,
         )
-        st.info("Viewing the isolated 2,500-row synthetic stress-test dataset (`data/synthetic_demo/remittance_synthetic_2500.csv`).")
     else:
         st.markdown(
-            '<div class="scope-bar">'
-            '<span><strong>Authority:</strong> Bangladesh Bank Statistics Dept.</span>'
-            '<span><strong>Window:</strong> Jul 2015 – Jun 2025 (<em>N</em> = 120)</span>'
-            '<span><strong>Unit:</strong> USD Million Only</span>'
-            '<span><strong>Scope:</strong> Descriptive &amp; Non-Causal</span>'
-            '</div>',
+            '<div class="scope-bar"><strong>Bangladesh Bank</strong> · Jul 2015–Jun 2025 (N = 120) · USD Million · Descriptive</div>',
             unsafe_allow_html=True,
         )
 
@@ -1175,9 +1148,9 @@ def main() -> None:
         first_fy_b = float(annual.iloc[0]["annual_total_usd_b"])
         last_fy_b = float(annual.iloc[-1]["annual_total_usd_b"])
         span_pct = ((last_fy_b - first_fy_b) / first_fy_b) * 100.0
-        decade_delta_str = f"{annual.iloc[0]['fiscal_year']} (${first_fy_b:.1f}B) → {annual.iloc[-1]['fiscal_year']} (${last_fy_b:.1f}B, {span_pct:+.1f}%)"
+        decade_delta_str = f"{span_pct:+.1f}% ({annual.iloc[0]['fiscal_year'].replace('FY', '')}→{annual.iloc[-1]['fiscal_year'].replace('FY', '')})"
     else:
-        decade_delta_str = f"{annual.iloc[0]['fiscal_year']} selected"
+        decade_delta_str = annual.iloc[0]["fiscal_year"].replace("FY", "")
 
     top_s = seasonal.loc[seasonal["seasonal_index_pct"].idxmax()]
     seasonal_top_str = f"{top_s['month_short']} ({top_s['seasonal_index_pct']:.1f}%)"
@@ -1275,22 +1248,20 @@ def main() -> None:
                 st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m, False), width="stretch", config=p_cfg_desk, key="desk_seas_bar_fig")
             with col_s2:
                 st.markdown("#### Peak Month Drift")
-                st.caption("Annual maxima shifted from May–June (FY16–19) toward March–April (FY22–25).")
+                st.caption("May–Jun (FY16–19) → Mar–Apr (FY22–25)")
                 st.dataframe(peak_df, width="stretch", hide_index=True, column_config=peak_cfg)
             st.plotly_chart(build_heatmap_fig(df_sel, all_fys, False), width="stretch", config=p_cfg_desk, key="desk_heat_fig")
 
         with st.container(key="mob_tab2"):
             st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m, True), width="stretch", config=p_cfg_mob, key="mob_seas_bar_fig")
             st.markdown("#### Peak Month Drift")
-            st.caption("Annual maxima shifted from May–June (FY16–19) toward March–April (FY22–25).")
+            st.caption("May–Jun (FY16–19) → Mar–Apr (FY22–25)")
             st.dataframe(peak_df, width="stretch", hide_index=True, column_config=peak_cfg)
             st.plotly_chart(build_heatmap_fig(df_sel, all_fys, True), width="stretch", config=p_cfg_mob, key="mob_heat_fig")
 
         st.markdown(
             '<div class="clarify-box">'
-            '<h4>Seasonal Interpretation Clarification</h4>'
-            'Elevated indices in June (112.27%), May (109.83%), and March (105.53%) align contextually with June fiscal year-end settlements '
-            'and moving lunar Eid festivals across the Gregorian calendar, representing historical averages rather than causal proof.'
+            '<strong>Note:</strong> June (112.3%), May (109.8%), and March (105.5%) reflect historical settlement &amp; Eid holiday averages (non-causal).'
             '</div>',
             unsafe_allow_html=True,
         )
