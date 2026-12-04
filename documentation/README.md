@@ -13,11 +13,11 @@ This repository contains the complete, reproducible data analysis, visualization
 
 | Course / Faculty Requirement | Implemented Deliverable | Exact Location & Notes |
 |---|---|---|
-| **IEEE Conference Research Report (PDF)** | 4-page A4 two-column paper (`conference-template-a4.docx`) | `report/IEEE_Remittance_Research_Paper.pdf` (12 sections; 5-point Related Work synthesis; 1 main RQ + 4 supporting questions `SQ1`–`SQ4`; 4-stage incremental methodology; unnumbered alphabetical APA 7th References) |
+| **IEEE Conference Research Report (PDF)** | 4-page A4 two-column paper (`conference-template-a4.docx`) | `report/IEEE_Remittance_Research_Paper.pdf` (12 sections; 5-point Related Work synthesis; 1 main RQ + 4 supporting questions `SQ1`–`SQ4`; 4-stage incremental methodology; full **APA 7th Edition** in-text citations & alphabetical References) |
 | **Step-by-Step Colab Notebook (6 Stages)** | Executed 28-cell Jupyter Notebook (`Data Load` → `Overview` → `Cleaning` → `EDA` → `Preprocessing` → `Visualization`) | `notebooks/remittance_analysis.ipynb` (runs locally against `data/raw/` PDF and on Google Colab free tier with `remittance_cleaned.csv`) |
 | **Standalone Python Pipeline** | Reproducible CLI script regenerating dataset & all 5 charts | `scripts/remittance_analysis.py` |
-| **Interactive Analytics Dashboard** | Plotly + Streamlit web dashboard (`localhost` preview & Streamlit Community Cloud ready) | `dashboard/streamlit_app.py` + `dashboard/requirements.txt` |
-| **Official & Cleaned Datasets** | Raw untouched Bangladesh Bank PDFs/XLSX + cleaned 120-month CSV | `data/raw/` & `data/processed/remittance_cleaned.csv` (`N = 120`, `USD million`) |
+| **Interactive Analytics Dashboard** | Plotly + Streamlit observatory (`Official N=120` vs `Synthetic N=2,500` toggle) | `dashboard/streamlit_app.py` (`https://github.com/zihaduzzamaan/bangladesh-remittance-research`, ready for Streamlit Community Cloud) |
+| **Official & Synthetic Datasets** | Verified official data (`N = 120`) strictly separated from synthetic demo (`N = 2,500`) | `data/raw/`, `data/processed/remittance_cleaned.csv` (`N = 120`), and isolated `data/synthetic_demo/remittance_synthetic_2500.csv` (`N = 2,500` via `scripts/generate_synthetic_demo.py`) |
 | **Supporting Documentation** | Provenance, schema dictionary, methodology, dependencies, QA checklist | `documentation/` (`DATA_SOURCES.md`, `DATA_DICTIONARY.md`, `METHODOLOGY.md`, `README.md`) & `SUBMISSION_CHECKLIST.md` |
 
 ---
@@ -39,8 +39,10 @@ Bangladesh_Remittance_Research/
 │   │   ├── bb_time_series_data1972-2024.xlsx    # Open Data time series (Table XX cross-check)
 │   │   ├── bb_annual_report_2024-2025.pdf       # Bangladesh Bank Annual Report 2024–25
 │   │   └── bb_annexure2_extracted_raw.csv       # Unmodified extracted Annexure-II table
-│   └── processed/
-│       └── remittance_cleaned.csv               # Validated 120-month analytical dataset
+│   ├── processed/
+│   │   └── remittance_cleaned.csv               # Validated 120-month official analytical dataset
+│   └── synthetic_demo/
+│       └── remittance_synthetic_2500.csv        # Strictly isolated 2,500-row synthetic stress-test CSV
 ├── documentation/
 │   ├── DATA_DICTIONARY.md
 │   ├── DATA_SOURCES.md
@@ -58,7 +60,8 @@ Bangladesh_Remittance_Research/
 │   ├── IEEE_Remittance_Research_Paper.pdf       # Final IEEE A4 two-column PDF
 │   └── IEEE_Source_Files/                       # Source .docx and build assets
 ├── scripts/
-│   └── remittance_analysis.py                   # Standalone reproducible Python script
+│   ├── remittance_analysis.py                   # Standalone reproducible official analysis script
+│   └── generate_synthetic_demo.py               # Reproducible isolated 2,500-row synthetic CSV generator
 ├── requirements.txt
 └── SUBMISSION_CHECKLIST.md
 ```
@@ -109,7 +112,7 @@ Run locally from the repository root:
 ```
 
 **To deploy for free on Streamlit Community Cloud:**
-1. Push the `Bangladesh_Remittance_Research/` folder to a public GitHub repository.
-2. Open [share.streamlit.io](https://share.streamlit.io/), click **New app**, and select your repository.
-3. Set **Main file path** to `Bangladesh_Remittance_Research/dashboard/streamlit_app.py` (or `dashboard/streamlit_app.py` if `Bangladesh_Remittance_Research` is the repo root), confirm `dashboard/requirements.txt` is adjacent, and click **Deploy**.
+1. The repository is hosted at **`https://github.com/zihaduzzamaan/bangladesh-remittance-research`** (`main` branch).
+2. Open [share.streamlit.io](https://share.streamlit.io/), click **New app**, and select `zihaduzzamaan/bangladesh-remittance-research`.
+3. Set **Main file path** to `dashboard/streamlit_app.py` (`dashboard/requirements.txt` takes precedence automatically) and click **Deploy**.
 

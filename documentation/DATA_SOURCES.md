@@ -35,3 +35,11 @@
 3. **FY2015–16 Annual Reconciliation Note:** Because of the mid-2016 departmental transition, the sum of the 12 monthly figures published in Annexure-II for `FY2015–16` is **USD 14,806.83 million** (printed as `14,806.81` in Annexure-II due to rounding), whereas Annexure-I (and `Table XVIII`/`Table XX`) prints **USD 14,931.18 million** (a difference of `124.35` million USD, or `0.83%`). For strict internal consistency between monthly sums and annual totals in our pipeline, `FY2015–16` is summed directly from the 12 published monthly observations (`14,806.83` million USD), and the `14,931.18` million USD figure is explicitly documented alongside it.
 4. **Access Instructions:** All PDF and Excel source files can be downloaded directly from the URLs above or navigated from Bangladesh Bank's Wage Earners' Remittance portal (`https://www.bb.org.bd/en/index.php/econdata/wageremitance`).
 
+---
+
+## 4. Strictly Isolated Synthetic Demonstration Dataset (`2,500` Rows)
+
+- **File:** `data/synthetic_demo/remittance_synthetic_2500.csv` (generated reproducibly by `scripts/generate_synthetic_demo.py`, NumPy seed `202506`).
+- **Purpose:** Fulfills the course instructor's optional `2,500`-row synthetic dataset demonstration for stress-testing interactive dashboard views (`dashboard/streamlit_app.py`).
+- **Strict Separation Rule:** Synthetic rows are tagged `data_origin = "SYNTHETIC_DEMO_ONLY"`, stored in `data/synthetic_demo/`, and are **never** mixed into `data/processed/remittance_cleaned.csv` (`N = 120`), `notebooks/remittance_analysis.ipynb`, `figures/*.png`, or the empirical statistics reported in `report/IEEE_Remittance_Research_Paper.pdf`.
+

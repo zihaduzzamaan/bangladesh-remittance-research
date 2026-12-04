@@ -33,3 +33,21 @@ Contains `120` monthly observations covering **10 complete Bangladesh fiscal yea
 | `yoy_same_month_growth_pct` | Float | Percent (`%`) | Derived | Year-over-year percentage change relative to the same calendar month 12 months earlier: `((x_t - x_{t-12}) / x_{t-12}) * 100`. `NaN` for `FY2015-16` (`12` observations; `N = 108` valid). |
 | `rolling_12m_mean_usd_m` | Float | USD million | Derived | Trailing 12-month simple moving average of `remittance_usd_million` (`N = 109` valid; first `11` months `NaN`). |
 
+---
+
+## 3. Isolated Synthetic Demo Dataset (`data/synthetic_demo/remittance_synthetic_2500.csv`)
+
+Generated separately by `scripts/generate_synthetic_demo.py` (seed `202506`, `N = 2,500` rows) strictly for interactive dashboard scale testing, never mixed with official data:
+
+| Variable | Data Type | Unit | Origin | Definition & Notes |
+|---|---|---|---|---|
+| `synthetic_id` | Integer (`1`–`2500`) | Row index | Synthetic | Unique identifier for each simulated observation. |
+| `date` | Date (`YYYY-MM-DD`) | Calendar month | Synthetic | Simulated observation month sampled across `2015-07-01` to `2025-06-01`. |
+| `fiscal_year` | String | — | Synthetic | Sampled Bangladesh fiscal year (`FY2015-16` through `FY2024-25`). |
+| `fiscal_month_order` | Integer (`1`–`12`) | Month index | Synthetic | Fiscal-year month position (`1` = July … `12` = June). |
+| `calendar_year` | Integer | Year | Synthetic | Gregorian calendar year corresponding to `date`. |
+| `month` / `month_short` / `month_num` | String / Integer | — | Synthetic | Calendar month labels and index (`1`–`12`). |
+| `remittance_usd_million` | Float | USD million | Synthetic | Simulated inflow drawn around the empirical calendar-month mean scaled by fiscal-year regime. |
+| `data_origin` | String | — | Audit tag | Fixed string `"SYNTHETIC_DEMO_ONLY"` separating synthetic records from official data. |
+| `generator_seed` | Integer | — | Audit tag | Fixed RNG seed (`202506`) for exact reproducibility. |
+

@@ -167,14 +167,15 @@ CUSTOM_CSS = """
 """
 
 
-def resolve_dataset_path() -> Path | None:
-    """Locate remittance_cleaned.csv regardless of working directory (local or Streamlit Cloud)."""
+def resolve_dataset_path(relative_subpath: str) -> Path | None:
+    """Locate a dataset CSV regardless of working directory (local or Streamlit Cloud)."""
     here = Path(__file__).resolve()
+    filename = Path(relative_subpath).name
     candidates = [
-        here.parent.parent / "data" / "processed" / "remittance_cleaned.csv",
-        Path("data/processed/remittance_cleaned.csv"),
-        Path("Bangladesh_Remittance_Research/data/processed/remittance_cleaned.csv"),
-        here.parent / "remittance_cleaned.csv",
+        here.parent.parent / relative_subpath,
+        Path(relative_subpath),
+        Path("Bangladesh_Remittance_Research") / relative_subpath,
+        here.parent / filename,
     ]
     for path in candidates:
         if path.exists():
@@ -184,7 +185,7 @@ def resolve_dataset_path() -> Path | None:
 
 @st.cache_data(show_spinner=False)
 def load_data(csv_path: str) -> pd.DataFrame:
-    """Load and type-enforce the validated 120-month remittance dataset."""
+    """Load and type-enforce a remittance dataset."""
     df = pd.read_csv(csv_path, parse_dates=["date"])
     return df.sort_values("date").reset_index(drop=True)
 
@@ -266,18 +267,34 @@ def compute_peak_month_drift(df_sel: pd.DataFrame) -> pd.DataFrame:
 
 def build_monthly_trend_fig(df_sel: pd.DataFrame, show_ma: bool, show_mean: bool, show_milestones: bool) -> go.Figure:
     """Build interactive monthly time-series chart with optional documented policy milestones."""
+    # Aggregate by month when viewing the 2,500-row synthetic demo so each month plots a single mean point
+    if df_sel["date"].duplicated().any():
+        df_plot = (
+            df_sel.groupby(["date", "fiscal_year"], as_index=False)
+            .agg(remittance_usd_million=("remittance_usd_million", "mean"))
+            .sort_values("date")
+            .reset_index(drop=True)
+        )
+        df_plot["mom_growth_pct"] = df_plot["remittance_usd_million"].pct_change(1) * 100.0
+        df_plot["yoy_same_month_growth_pct"] = df_plot["remittance_usd_million"].pct_change(12) * 100.0
+        df_plot["rolling_12m_mean_usd_m"] = df_plot["remittance_usd_million"].rolling(12).mean()
+        trace_name = "Monthly Simulated Mean"
+    else:
+        df_plot = df_sel
+        trace_name = "Monthly Inflows"
+
     fig = go.Figure()
     fig.add_trace(go.Scatter(
-        x=df_sel["date"],
-        y=df_sel["remittance_usd_million"],
+        x=df_plot["date"],
+        y=df_plot["remittance_usd_million"],
         mode="lines+markers",
-        name="Monthly Inflows",
+        name=trace_name,
         line=dict(color=NAVY, width=2.2),
         marker=dict(size=4.5, color=NAVY),
         customdata=np.stack([
-            df_sel["fiscal_year"],
-            df_sel["mom_growth_pct"].fillna(np.nan),
-            df_sel["yoy_same_month_growth_pct"].fillna(np.nan),
+            df_plot["fiscal_year"],
+            df_plot["mom_growth_pct"].fillna(np.nan),
+            df_plot["yoy_same_month_growth_pct"].fillna(np.nan),
         ], axis=-1),
         hovertemplate=(
             "<b>%{x|%b %Y}</b> (%{customdata[0]})<br>"
@@ -285,10 +302,10 @@ def build_monthly_trend_fig(df_sel: pd.DataFrame, show_ma: bool, show_mean: bool
             "MoM: %{customdata[1]:.2f}% | YoY: %{customdata[2]:.2f}%<extra></extra>"
         ),
     ))
-    if show_ma and df_sel["rolling_12m_mean_usd_m"].notna().any():
+    if show_ma and df_plot["rolling_12m_mean_usd_m"].notna().any():
         fig.add_trace(go.Scatter(
-            x=df_sel["date"],
-            y=df_sel["rolling_12m_mean_usd_m"],
+            x=df_plot["date"],
+            y=df_plot["rolling_12m_mean_usd_m"],
             mode="lines",
             name="12-Month Trailing Avg",
             line=dict(color=AMBER, width=2.1, dash="dash"),
@@ -305,7 +322,7 @@ def build_monthly_trend_fig(df_sel: pd.DataFrame, show_ma: bool, show_mean: bool
             annotation_font=dict(size=11, color=SLATE),
         )
     if show_milestones:
-        min_d, max_d = df_sel["date"].min(), df_sel["date"].max()
+        min_d, max_d = df_plot["date"].min(), df_plot["date"].max()
         for dt_str, label, col in POLICY_MILESTONES:
             dt = pd.Timestamp(dt_str)
             if min_d <= dt <= max_d:
@@ -406,7 +423,7 @@ def build_seasonal_bar_fig(seasonal: pd.DataFrame, overall_mean: float) -> go.Fi
 
 def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str]) -> go.Figure:
     """Build chronologically ordered Fiscal-Year x Fiscal-Month heatmap."""
-    piv = df_sel.pivot(index="fiscal_year", columns="month", values="remittance_usd_million")
+    piv = df_sel.pivot_table(index="fiscal_year", columns="month", values="remittance_usd_million", aggfunc="mean")
     rows_present = [fy for fy in fy_order if fy in piv.index]
     cols_present = [m for m in FISCAL_MONTH_ORDER if m in piv.columns]
     piv = piv.loc[rows_present, cols_present]
@@ -433,16 +450,19 @@ def render_kpi_strip(
     max_row: pd.Series,
     min_row: pd.Series,
     seasonal_top_str: str,
+    is_synthetic: bool = False,
 ) -> None:
     """Render an asymmetric anchor KPI band matching the research editorial hierarchy."""
     cv_txt = f"Median ${med_m:,.2f}M · CV {cv_pct:.2f}%" if cv_pct is not None else f"Median ${med_m:,.2f}M"
     spread_ratio = max_row["remittance_usd_million"] / min_row["remittance_usd_million"]
+    anchor_lbl = "Simulated Volume (Synthetic Demo)" if is_synthetic else "Cumulative Formal Volume"
+    obs_lbl = "simulated rows" if is_synthetic else "verified monthly records"
     html_block = f"""
     <div class="kpi-strip">
       <div class="kpi-anchor">
-        <div class="kpi-anchor-label">Cumulative Formal Volume</div>
+        <div class="kpi-anchor-label">{anchor_lbl}</div>
         <div class="kpi-anchor-value">${total_b:,.2f}B</div>
-        <div class="kpi-anchor-sub">N = {n_obs} verified monthly records · {html.escape(decade_delta_str)}</div>
+        <div class="kpi-anchor-sub">N = {n_obs:,} {obs_lbl} · {html.escape(decade_delta_str)}</div>
       </div>
       <div class="kpi-tile">
         <div class="kpi-tile-label">Monthly Average &amp; Dispersion</div>
@@ -467,27 +487,29 @@ def render_kpi_strip(
 def main() -> None:
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
-    csv_path = resolve_dataset_path()
-    if csv_path is None:
-        st.error("Dataset `remittance_cleaned.csv` not found. Verify `data/processed/remittance_cleaned.csv` exists.")
+    official_path = resolve_dataset_path("data/processed/remittance_cleaned.csv")
+    synthetic_path = resolve_dataset_path("data/synthetic_demo/remittance_synthetic_2500.csv")
+
+    if official_path is None:
+        st.error("Official dataset `remittance_cleaned.csv` not found. Verify `data/processed/remittance_cleaned.csv` exists.")
         st.stop()
 
-    df_full = load_data(str(csv_path))
-    all_fys = list(df_full["fiscal_year"].unique())
-
-    st.title("Bangladesh Workers' Remittance Observatory (2015–2025)")
-    st.markdown(
-        '<div class="scope-bar">'
-        '<span><strong>Primary Authority:</strong> Bangladesh Bank Statistics Dept.</span>'
-        '<span><strong>Window:</strong> Jul 2015 – Jun 2025 (10 Fiscal Years, <em>N</em> = 120)</span>'
-        '<span><strong>Unit:</strong> USD Million Only</span>'
-        '<span><strong>Method Scope:</strong> Descriptive &amp; Exploratory (Non-Causal)</span>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-
     with st.sidebar:
-        st.header("Regime & Period Filters")
+        st.header("Dataset & Regime Filters")
+        dataset_options = ["Official Bangladesh Bank Data (N = 120)"]
+        if synthetic_path is not None:
+            dataset_options.append("Synthetic Stress-Test Demo (N = 2,500)")
+        dataset_mode = st.radio(
+            "Dataset Source (Kept Strictly Separate)",
+            options=dataset_options,
+            index=0,
+        )
+        is_synthetic = dataset_mode.startswith("Synthetic")
+        active_path = synthetic_path if (is_synthetic and synthetic_path is not None) else official_path
+
+        df_full = load_data(str(active_path))
+        all_fys = sorted(df_full["fiscal_year"].unique())
+
         regime = st.radio(
             "Macroeconomic Regime Lens",
             options=[
@@ -532,12 +554,38 @@ def main() -> None:
         ].copy()
 
         st.divider()
+        export_name = "bangladesh_remittances_synthetic_2500_filtered.csv" if is_synthetic else "bangladesh_remittances_official_filtered.csv"
         st.download_button(
             label="Export Filtered CSV",
             data=df_sel.to_csv(index=False).encode("utf-8"),
-            file_name="bangladesh_remittances_filtered.csv",
+            file_name=export_name,
             mime="text/csv",
             width="stretch",
+        )
+
+    st.title("Bangladesh Workers' Remittance Observatory (2015–2025)")
+    if is_synthetic:
+        st.markdown(
+            '<div class="scope-bar">'
+            '<span><strong>Active Mode:</strong> Isolated Synthetic Demo (<em>N</em> = 2,500 simulated rows, Seed 202506)</span>'
+            '<span><strong>Rule Separation:</strong> Strictly separated from official research findings</span>'
+            '<span><strong>Unit:</strong> USD Million</span>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+        st.info(
+            "Viewing the isolated 2,500-row synthetic stress-test dataset (`data/synthetic_demo/remittance_synthetic_2500.csv`). "
+            "All statistics in the IEEE/APA research report and primary notebook strictly use the verified N = 120 Bangladesh Bank dataset."
+        )
+    else:
+        st.markdown(
+            '<div class="scope-bar">'
+            '<span><strong>Primary Authority:</strong> Bangladesh Bank Statistics Dept.</span>'
+            '<span><strong>Window:</strong> Jul 2015 – Jun 2025 (10 Fiscal Years, <em>N</em> = 120)</span>'
+            '<span><strong>Unit:</strong> USD Million Only</span>'
+            '<span><strong>Method Scope:</strong> Descriptive &amp; Exploratory (Non-Causal)</span>'
+            '</div>',
+            unsafe_allow_html=True,
         )
 
     total_b = df_sel["remittance_usd_million"].sum() / 1000.0
@@ -572,6 +620,7 @@ def main() -> None:
         max_row=max_row,
         min_row=min_row,
         seasonal_top_str=seasonal_top_str,
+        is_synthetic=is_synthetic,
     )
 
     tab1, tab2, tab3, tab4 = st.tabs([
@@ -643,20 +692,34 @@ def main() -> None:
             st.dataframe(seasonal_disp, width="stretch", hide_index=True)
 
         st.markdown("#### Filtered Monthly Observations")
-        df_disp = (
-            df_sel.assign(date=df_sel["date"].dt.strftime("%Y-%m-%d"))
-            .rename(columns={
-                "date": "Date",
-                "fiscal_year": "Fiscal Year",
-                "month": "Month",
-                "remittance_usd_million": "Remittance ($M)",
-                "mom_growth_pct": "MoM Growth (%)",
-                "yoy_same_month_growth_pct": "YoY Same-Month (%)",
-                "rolling_12m_mean_usd_m": "12-Mo Avg ($M)",
-                "source_department": "Compiling Dept.",
-            })[["Date", "Fiscal Year", "Month", "Remittance ($M)", "MoM Growth (%)", "YoY Same-Month (%)", "12-Mo Avg ($M)", "Compiling Dept."]]
-            .round(2)
-        )
+        if is_synthetic:
+            df_disp = (
+                df_sel.assign(date=df_sel["date"].dt.strftime("%Y-%m-%d"))
+                .rename(columns={
+                    "synthetic_id": "Row ID",
+                    "date": "Simulated Date",
+                    "fiscal_year": "Fiscal Year",
+                    "month": "Month",
+                    "remittance_usd_million": "Simulated ($M)",
+                    "data_origin": "Origin Tag",
+                })[["Row ID", "Simulated Date", "Fiscal Year", "Month", "Simulated ($M)", "Origin Tag"]]
+                .round(2)
+            )
+        else:
+            df_disp = (
+                df_sel.assign(date=df_sel["date"].dt.strftime("%Y-%m-%d"))
+                .rename(columns={
+                    "date": "Date",
+                    "fiscal_year": "Fiscal Year",
+                    "month": "Month",
+                    "remittance_usd_million": "Remittance ($M)",
+                    "mom_growth_pct": "MoM Growth (%)",
+                    "yoy_same_month_growth_pct": "YoY Same-Month (%)",
+                    "rolling_12m_mean_usd_m": "12-Mo Avg ($M)",
+                    "source_department": "Compiling Dept.",
+                })[["Date", "Fiscal Year", "Month", "Remittance ($M)", "MoM Growth (%)", "YoY Same-Month (%)", "12-Mo Avg ($M)", "Compiling Dept."]]
+                .round(2)
+            )
         st.dataframe(df_disp, width="stretch", hide_index=True)
 
     with tab4:
@@ -672,13 +735,15 @@ def main() -> None:
                 "- **SQ4 (Cross-Year Migration):** Peak-month shifts and monthly volatility."
             )
         with col_c2:
-            st.markdown("#### Methodological Boundaries & Data Audit")
+            st.markdown("#### Methodological Boundaries, Data Separation & APA Standard")
             st.markdown(
-                "- **Authentic Central Bank Series Only:** All values reflect official Bangladesh Bank formal banking inflows (`USD million`), "
-                "excluding informal *hundi* transfers and synthetic or interpolated observations.\n"
+                "- **Strict Original vs. Synthetic Separation:** Official findings use exclusively the verified `N = 120` Bangladesh Bank records "
+                "(`data/processed/remittance_cleaned.csv`). The `2,500`-row synthetic dataset (`data/synthetic_demo/remittance_synthetic_2500.csv`, seed `202506`) "
+                "is isolated strictly for interactive dashboard stress-testing.\n"
                 "- **FY2015–16 Departmental Transition:** Compilation shifted from FEPD to the Statistics Department in mid-2016; summed Annexure-II "
                 "months (`USD 14,806.83M`) and Annexure-I's revised annual figure (`USD 14,931.18M`, `0.83%` gap) are both preserved transparently.\n"
-                "- **Cross-Source Verification:** `100%` match with Bangladesh Bank's June 2025 report and `35/36` exact match with *Monthly Economic Trends* Table XVIII (`Mar 2020`: `1,276.29M` vs. `1,276.26M`)."
+                "- **Cross-Source Verification & APA 7th Citation:** `100%` match with Bangladesh Bank's June 2025 report and `35/36` exact match with "
+                "*Monthly Economic Trends* Table XVIII (`Mar 2020`: `1,276.29M` vs. `1,276.26M`). All citations in the report follow APA 7th Edition."
             )
 
 
