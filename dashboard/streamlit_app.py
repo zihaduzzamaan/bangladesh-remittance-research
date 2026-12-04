@@ -181,11 +181,30 @@ CUSTOM_CSS = """
   .stTabs [aria-selected="true"] { color: #1B4965 !important; }
   div[data-testid="stButton"] button,
   div[data-testid="stDownloadButton"] button,
-  div[data-testid="stSegmentedControl"] button {
-    min-height: 40px;
+  div[data-testid="stSegmentedControl"] button,
+  div[data-testid="stPills"] button {
+    min-height: 34px;
+    padding: 0.2rem 0.52rem !important;
+    font-size: 0.79rem !important;
   }
-  div[data-testid="stSegmentedControl"] > div {
+  div[data-testid="stSegmentedControl"] > div,
+  div[data-testid="stPills"] > div {
     flex-wrap: wrap !important;
+    gap: 0.28rem !important;
+  }
+  div[data-baseweb="select"] > div {
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 3px 6px !important;
+  }
+  span[data-baseweb="tag"] {
+    margin: 2px 3px 2px 0 !important;
+    padding: 2px 6px !important;
+    font-size: 0.78rem !important;
+    height: auto !important;
+  }
+  section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+    gap: 0.55rem;
   }
   div[data-testid="stDataFrame"] { font-variant-numeric: tabular-nums; }
   div[data-testid="stPlotlyChart"] { touch-action: pan-y; }
@@ -802,7 +821,7 @@ def main() -> None:
     with c_regime:
         regime = st.segmented_control(
             "Macro Regime",
-            options=["All 10Y", "FY16–19", "FY20–22", "FY23–25", "Custom"],
+            options=["All 10Y", "FY16–19", "FY20–22", "FY23–25"],
             default="All 10Y",
         ) or "All 10Y"
     with c_mob:
@@ -818,19 +837,48 @@ def main() -> None:
     all_fys = sorted(df_full["fiscal_year"].unique())
 
     if regime == "All 10Y":
-        selected_fys = all_fys
+        preset_fys = all_fys
     elif regime == "FY16–19":
-        selected_fys = all_fys[:4]
+        preset_fys = all_fys[:4]
     elif regime == "FY20–22":
-        selected_fys = all_fys[4:7]
-    elif regime == "FY23–25":
-        selected_fys = all_fys[7:]
+        preset_fys = all_fys[4:7]
     else:
-        selected_fys = st.multiselect("Select Custom Fiscal Years", options=all_fys, default=all_fys)
+        preset_fys = all_fys[7:]
 
     with st.sidebar:
-        st.header("Additional Filters & Export")
-        selected_months = st.multiselect("Calendar Months", options=CALENDAR_MONTH_ORDER, default=CALENDAR_MONTH_ORDER)
+        st.header("Filters & Export")
+        fy_short_map = {fy.replace("FY", ""): fy for fy in all_fys}
+        preset_short_fys = [fy.replace("FY", "") for fy in preset_fys]
+        picked_fy_shorts = st.pills(
+            "Fiscal Years (July–June)",
+            options=list(fy_short_map.keys()),
+            selection_mode="multi",
+            default=preset_short_fys,
+            key=f"sb_fy_pills_{regime}_{len(all_fys)}",
+        )
+        selected_fys = [fy_short_map[s] for s in picked_fy_shorts]
+
+        month_scope = st.radio(
+            "Calendar Months",
+            options=["All 12 Months", "Peak Months (Mar, May, Jun)", "Trough Months (Sep, Nov, Feb)", "Custom Months"],
+            index=0,
+        )
+        if month_scope == "All 12 Months":
+            selected_months = CALENDAR_MONTH_ORDER
+        elif month_scope == "Peak Months (Mar, May, Jun)":
+            selected_months = ["March", "May", "June"]
+        elif month_scope == "Trough Months (Sep, Nov, Feb)":
+            selected_months = ["February", "September", "November"]
+        else:
+            short_to_full = {m[:3]: m for m in CALENDAR_MONTH_ORDER}
+            picked_short = st.pills(
+                "Select Months",
+                options=list(short_to_full.keys()),
+                selection_mode="multi",
+                default=list(short_to_full.keys()),
+            )
+            selected_months = [short_to_full[s] for s in picked_short]
+
         horizon = st.radio("Trajectory Horizon", options=["All Selected", "Last 5 Years", "Last 3 Years", "Last 1 Year"], index=0)
         st.subheader("Chart Overlays")
         show_ma = st.checkbox("12-Month Trailing Average", value=True)
