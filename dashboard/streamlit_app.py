@@ -1,4 +1,4 @@
-"""Bangladesh Workers' Remittance Observatory (2015-2025) — Responsive Plotly & Streamlit UI."""
+"""Bangladesh Workers' Remittance Observatory (2015-2025) — Mobile-First Plotly & Streamlit UI."""
 
 from pathlib import Path
 import html
@@ -24,7 +24,7 @@ CALENDAR_MONTH_ORDER = [
     "July", "August", "September", "October", "November", "December",
 ]
 
-# Semantic color palette (consistent across charts, bands, and tables; >=4.5:1 text contrast)
+# Semantic color tokens (WCAG AA compliant contrast on #FFFFFF / #F8FAFC)
 NAVY = "#1B4965"
 DEEP_TEAL = "#1F8A70"
 TEAL = "#2A9D8F"
@@ -43,9 +43,9 @@ REGIME_COLORS = {
 }
 
 REGIME_BANDS = [
-    ("2015-07-01", "2019-06-30", "Pre-Incentive", "rgba(108, 142, 173, 0.09)", STEEL),
-    ("2019-07-01", "2022-06-30", "2%–2.5% Incentive & COVID", "rgba(42, 157, 143, 0.10)", DEEP_TEAL),
-    ("2022-07-01", "2025-06-30", "FX Shift & Record Surge", "rgba(217, 119, 6, 0.09)", AMBER),
+    ("2015-07-01", "2019-06-30", "Pre-Incentive", "rgba(108, 142, 173, 0.10)", STEEL),
+    ("2019-07-01", "2022-06-30", "Incentive & COVID", "rgba(42, 157, 143, 0.10)", DEEP_TEAL),
+    ("2022-07-01", "2025-06-30", "Recent Surge", "rgba(217, 119, 6, 0.10)", AMBER),
 ]
 
 POLICY_MILESTONES = [
@@ -54,38 +54,34 @@ POLICY_MILESTONES = [
     ("2022-01-01", "Jan '22: 2.5% Rate", AMBER),
 ]
 
-PLOTLY_CONFIG = {
-    "displayModeBar": "hover",
-    "displaylogo": False,
-    "responsive": True,
-    "scrollZoom": False,
-}
+DEFAULT_BENCHMARK_FYS = ["FY2016-17", "FY2020-21", "FY2021-22", "FY2024-25"]
 
 CUSTOM_CSS = """
 <style>
   ::selection { background: #DBEAFE; color: #0F172A; }
   :focus-visible { outline: 2px solid #1B4965 !important; outline-offset: 2px !important; }
   .block-container {
-    padding-top: 1.4rem;
+    padding-top: 1.25rem;
     padding-bottom: 2.25rem;
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+    padding-left: 1.35rem;
+    padding-right: 1.35rem;
     max-width: 1280px;
   }
   h1 {
-    font-size: 1.8rem !important;
+    font-size: 1.78rem !important;
     font-weight: 700 !important;
     letter-spacing: -0.025em !important;
     line-height: 1.18 !important;
     color: #0F172A !important;
-    margin-bottom: 0.35rem !important;
+    margin-bottom: 0.45rem !important;
   }
   .scope-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem 1.15rem;
-    padding: 0.6rem 0.85rem;
-    margin-bottom: 0.9rem;
+    gap: 0.35rem 1.1rem;
+    padding: 0.55rem 0.85rem;
+    margin-top: 0.25rem;
+    margin-bottom: 0.85rem;
     background-color: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 8px;
@@ -96,65 +92,65 @@ CUSTOM_CSS = """
   .scope-bar strong { color: #0F172A; font-weight: 600; }
   .kpi-strip {
     display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr 1fr;
-    gap: 0.7rem;
-    margin-top: 0.4rem;
-    margin-bottom: 1.1rem;
+    grid-template-columns: 1.35fr 1fr 1fr 1fr;
+    gap: 0.65rem;
+    margin-top: 0.25rem;
+    margin-bottom: 1rem;
   }
   .kpi-anchor {
     background-color: #1B4965;
     color: #FFFFFF;
     border-radius: 8px;
-    padding: 0.95rem 1.1rem;
+    padding: 0.9rem 1.05rem;
     font-variant-numeric: tabular-nums;
   }
   .kpi-anchor-label {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: #DBEAFE;
-    margin-bottom: 0.22rem;
+    margin-bottom: 0.2rem;
   }
   .kpi-anchor-value {
-    font-size: 1.8rem;
+    font-size: 1.75rem;
     font-weight: 700;
     line-height: 1.15;
     color: #FFFFFF;
-    margin-bottom: 0.28rem;
+    margin-bottom: 0.24rem;
   }
-  .kpi-anchor-sub { font-size: 0.79rem; color: #E2E8F0; }
+  .kpi-anchor-sub { font-size: 0.78rem; color: #E2E8F0; }
   .kpi-tile {
     background-color: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 8px;
-    padding: 0.9rem 1rem;
+    padding: 0.85rem 0.95rem;
     font-variant-numeric: tabular-nums;
   }
   .kpi-tile-label {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: #475569;
-    margin-bottom: 0.22rem;
+    margin-bottom: 0.2rem;
   }
   .kpi-tile-value {
-    font-size: 1.38rem;
+    font-size: 1.34rem;
     font-weight: 700;
     line-height: 1.2;
     color: #0F172A;
-    margin-bottom: 0.26rem;
+    margin-bottom: 0.22rem;
   }
-  .kpi-tile-sub { font-size: 0.78rem; color: #475569; }
+  .kpi-tile-sub { font-size: 0.77rem; color: #475569; }
   .clarify-box {
     background-color: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 8px;
     padding: 0.85rem 1rem;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     line-height: 1.55;
     color: #1E293B;
     max-width: 74ch;
-    margin-top: 0.5rem;
+    margin-top: 0.6rem;
   }
   .clarify-box h4 {
     margin: 0 0 0.35rem 0;
@@ -163,49 +159,71 @@ CUSTOM_CSS = """
     color: #0F172A;
   }
   .stTabs [data-baseweb="tab-list"] {
-    gap: 0.35rem;
+    gap: 0.25rem;
     overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
     scrollbar-width: thin;
     border-bottom: 1px solid #E2E8F0;
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 2px;
   }
   .stTabs [data-baseweb="tab"] {
     min-height: 44px;
     font-weight: 600;
-    font-size: 0.9rem;
-    padding: 0.5rem 0.85rem;
+    font-size: 0.88rem;
+    padding: 0.45rem 0.75rem;
     color: #475569;
     white-space: nowrap;
+    flex-shrink: 0;
+    scroll-snap-align: start;
   }
   .stTabs [aria-selected="true"] { color: #1B4965 !important; }
   div[data-testid="stButton"] button,
-  div[data-testid="stDownloadButton"] button {
-    min-height: 44px;
+  div[data-testid="stDownloadButton"] button,
+  div[data-testid="stSegmentedControl"] button {
+    min-height: 40px;
+  }
+  div[data-testid="stSegmentedControl"] > div {
+    flex-wrap: wrap !important;
   }
   div[data-testid="stDataFrame"] { font-variant-numeric: tabular-nums; }
+  div[data-testid="stPlotlyChart"] { touch-action: pan-y; }
 
-  /* Tablet breakpoint */
-  @media (max-width: 960px) {
+  /* Tablet and narrow-window breakpoint: stack Streamlit columns cleanly at <= 768px */
+  @media (max-width: 768px) {
+    [data-testid="stHorizontalBlock"] {
+      flex-wrap: wrap !important;
+      gap: 0.65rem !important;
+    }
+    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+      min-width: 100% !important;
+      flex: 1 1 100% !important;
+    }
     .kpi-strip { grid-template-columns: 1fr 1fr; }
   }
 
-  /* Mobile / low-width breakpoint */
-  @media (max-width: 640px) {
+  /* Phone / low-width breakpoint (<= 560px) */
+  @media (max-width: 560px) {
     .block-container {
-      padding-top: 1rem;
-      padding-left: 0.75rem;
-      padding-right: 0.75rem;
+      padding-top: 0.85rem;
+      padding-left: 0.65rem;
+      padding-right: 0.65rem;
+      padding-bottom: 1.5rem;
     }
-    h1 { font-size: 1.38rem !important; }
+    h1 { font-size: 1.32rem !important; }
     .scope-bar {
       flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.8rem;
-      padding: 0.55rem 0.75rem;
+      gap: 0.2rem;
+      font-size: 0.78rem;
+      padding: 0.5rem 0.7rem;
     }
-    .kpi-strip { grid-template-columns: 1fr; gap: 0.55rem; }
-    .kpi-anchor-value { font-size: 1.55rem; }
-    .kpi-tile-value { font-size: 1.25rem; }
+    .kpi-strip { grid-template-columns: 1fr; gap: 0.5rem; }
+    .kpi-anchor { padding: 0.8rem 0.9rem; }
+    .kpi-anchor-value { font-size: 1.5rem; }
+    .kpi-tile { padding: 0.75rem 0.9rem; }
+    .kpi-tile-value { font-size: 1.22rem; }
+    .stTabs [data-baseweb="tab"] { font-size: 0.83rem; padding: 0.45rem 0.6rem; }
     input, select, textarea { font-size: 16px !important; }
   }
 </style>
@@ -252,18 +270,18 @@ def apply_chart_theme(
     title: str,
     x_title: str,
     y_title: str,
-    compact_mode: bool = False,
+    mobile_mode: bool = False,
     height: int = 385,
 ) -> go.Figure:
-    """Apply cohesive responsive typography, margins, and hover tokens."""
-    t_size = 13.5 if compact_mode else 15
-    a_size = 11 if compact_mode else 12
-    tick_size = 10 if compact_mode else 11
-    margins = dict(l=36, r=10, t=54, b=46) if compact_mode else dict(l=44, r=16, t=58, b=42)
-    h_eff = max(310, int(height * 0.86)) if compact_mode else height
+    """Apply consistent responsive typography, tight mobile margins, and hover tokens."""
+    t_size = 13 if mobile_mode else 15
+    a_size = 10.5 if mobile_mode else 12
+    tick_size = 10 if mobile_mode else 11
+    margins = dict(l=10, r=10, t=46, b=46) if mobile_mode else dict(l=36, r=16, t=54, b=46)
+    h_eff = max(320, int(height * 0.90)) if mobile_mode else height
 
     fig.update_layout(
-        title=dict(text=title, font=dict(size=t_size, color=INK, family="Inter, Segoe UI, Arial, sans-serif"), x=0.0),
+        title=dict(text=title, font=dict(size=t_size, color=INK, family="Inter, Segoe UI, Arial, sans-serif"), x=0.0, xanchor="left"),
         xaxis=dict(title=dict(text=x_title, font=dict(size=a_size, color=SLATE)), showgrid=False, linecolor=GRID, tickfont=dict(color=SLATE, size=tick_size), automargin=True),
         yaxis=dict(title=dict(text=y_title, font=dict(size=a_size, color=SLATE)), gridcolor=GRID, gridwidth=1, zeroline=False, tickfont=dict(color=SLATE, size=tick_size), automargin=True),
         template="plotly_white",
@@ -273,8 +291,19 @@ def apply_chart_theme(
         margin=margins,
         hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#CBD5E1", font=dict(color=INK, size=12)),
         font=dict(family="Inter, Segoe UI, Arial, sans-serif", color=INK),
+        uniformtext=dict(minsize=8, mode="hide"),
     )
     return fig
+
+
+def get_plotly_config(mobile_mode: bool) -> dict:
+    """Hide floating SVG modebar on touch screens to prevent title overlap."""
+    return {
+        "displayModeBar": False if mobile_mode else "hover",
+        "displaylogo": False,
+        "responsive": True,
+        "scrollZoom": False,
+    }
 
 
 def compute_annual_summary(df_sel: pd.DataFrame, df_full: pd.DataFrame) -> pd.DataFrame:
@@ -329,8 +358,8 @@ def compute_peak_month_drift(df_sel: pd.DataFrame) -> pd.DataFrame:
         pk = grp.loc[grp["remittance_usd_million"].idxmax()]
         rows.append({
             "Fiscal Year": fy,
-            "Peak Month": pk["month"] if "date" not in pk else pk["month_short"],
-            "Calendar": pk["date"].strftime("%b %Y"),
+            "Peak": pk["month_short"],
+            "Date": pk["date"].strftime("%b %Y"),
             "Peak ($M)": round(float(pk["remittance_usd_million"]), 2),
         })
     return pd.DataFrame(rows)
@@ -341,9 +370,9 @@ def build_monthly_trend_fig(
     show_ma: bool,
     show_mean: bool,
     show_milestones: bool,
-    compact_mode: bool,
+    mobile_mode: bool,
 ) -> go.Figure:
-    """Build interactive monthly time-series with regime bands, range pills, and milestones."""
+    """Build mobile-clean monthly time series without overlapping SVG buttons or text."""
     if df_sel["date"].duplicated().any():
         df_plot = (
             df_sel.groupby(["date", "fiscal_year"], as_index=False)
@@ -354,7 +383,7 @@ def build_monthly_trend_fig(
         df_plot["mom_growth_pct"] = df_plot["remittance_usd_million"].pct_change(1) * 100.0
         df_plot["yoy_same_month_growth_pct"] = df_plot["remittance_usd_million"].pct_change(12) * 100.0
         df_plot["rolling_12m_mean_usd_m"] = df_plot["remittance_usd_million"].rolling(12).mean()
-        trace_name = "Monthly Simulated Mean"
+        trace_name = "Simulated Monthly Mean"
     else:
         df_plot = df_sel
         trace_name = "Monthly Inflows"
@@ -373,19 +402,30 @@ def build_monthly_trend_fig(
                     fillcolor=fill_rgba,
                     line_width=0,
                     layer="below",
-                    annotation_text=None if compact_mode else b_lbl,
+                    annotation_text=None if mobile_mode else b_lbl,
                     annotation_position="top left",
                     annotation_font=dict(size=10, color=txt_col),
                 )
+        # Plot clean milestone markers right on the curve so hover/tap shows details without text collisions
+        ms_x, ms_y, ms_txt, ms_col = [], [], [], []
         for dt_str, label, col in POLICY_MILESTONES:
-            dt = pd.Timestamp(dt_str)
-            if min_d <= dt <= max_d:
-                fig.add_vline(x=dt, line_dash="dot", line_width=1.2, line_color=col, opacity=0.7)
-                if not compact_mode:
-                    fig.add_annotation(
-                        x=dt, y=0.96, yref="paper", text=label, showarrow=False,
-                        yanchor="top", font=dict(size=9.5, color=col), bgcolor="rgba(255,255,255,0.88)",
-                    )
+            row_match = df_plot[df_plot["date"] == pd.Timestamp(dt_str)]
+            if not row_match.empty:
+                fig.add_vline(x=pd.Timestamp(dt_str), line_dash="dot", line_width=1.1, line_color=col, opacity=0.65)
+                ms_x.append(row_match.iloc[0]["date"])
+                ms_y.append(float(row_match.iloc[0]["remittance_usd_million"]))
+                ms_txt.append(label)
+                ms_col.append(col)
+        if ms_x:
+            fig.add_trace(go.Scatter(
+                x=ms_x,
+                y=ms_y,
+                mode="markers",
+                name="Policy Milestones",
+                marker=dict(size=9, color=ms_col, line=dict(width=1.5, color="#FFFFFF")),
+                text=ms_txt,
+                hovertemplate="<b>%{text}</b><br>%{x|%b %Y}: <b>$%{y:,.2f}M</b><extra></extra>",
+            ))
 
     fig.add_trace(go.Scatter(
         x=df_plot["date"],
@@ -393,7 +433,7 @@ def build_monthly_trend_fig(
         mode="lines+markers",
         name=trace_name,
         line=dict(color=NAVY, width=2.2),
-        marker=dict(size=4.0 if compact_mode else 4.8, color=NAVY),
+        marker=dict(size=3.5 if mobile_mode else 4.5, color=NAVY),
         customdata=np.stack([
             df_plot["fiscal_year"],
             df_plot["mom_growth_pct"].fillna(np.nan),
@@ -415,116 +455,148 @@ def build_monthly_trend_fig(
             hovertemplate="12-Mo Avg (%{x|%b %Y}): <b>$%{y:,.2f}M</b><extra></extra>",
         ))
     if show_mean:
-        m_val = df_sel["remittance_usd_million"].mean()
+        m_val = float(df_sel["remittance_usd_million"].mean())
         fig.add_hline(
             y=m_val, line_dash="dot", line_color=SLATE,
             annotation_text=f"Mean: ${m_val:,.0f}M",
             annotation_position="bottom right",
-            annotation_font=dict(size=10.5, color=SLATE),
+            annotation_font=dict(size=10, color=SLATE),
         )
 
-    apply_chart_theme(fig, "Monthly Remittance Trajectory & Policy Regimes", "Date", "USD Million", compact_mode=compact_mode, height=425)
+    apply_chart_theme(fig, "Monthly Remittance Trajectory", "", "USD Million", mobile_mode=mobile_mode, height=400)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",")
-    fig.update_xaxes(
-        rangeselector=dict(
-            buttons=[
-                dict(count=1, label="1Y", step="year", stepmode="backward"),
-                dict(count=3, label="3Y", step="year", stepmode="backward"),
-                dict(count=5, label="5Y", step="year", stepmode="backward"),
-                dict(step="all", label="All"),
-            ],
-            bgcolor="#F1F5F9",
-            activecolor="#DBEAFE",
-            font=dict(size=10.5, color=INK),
-        )
-    )
     fig.update_layout(
-        hovermode="x unified",
+        hovermode="closest" if mobile_mode else "x unified",
         legend=dict(orientation="h", yanchor="top", y=-0.16, xanchor="center", x=0.5),
-        margin=dict(b=64),
+        margin=dict(b=66),
     )
     return fig
 
 
-def build_annual_tot_fig(annual: pd.DataFrame, compact_mode: bool) -> go.Figure:
-    """Build color-encoded fiscal-year total bar chart."""
+def build_annual_tot_fig(annual: pd.DataFrame, mobile_mode: bool) -> go.Figure:
+    """Build vertical (desktop) or horizontal (mobile) color-encoded fiscal-year bar chart."""
     max_fy = annual.loc[annual["annual_total_usd_b"].idxmax(), "fiscal_year"]
     min_fy = annual.loc[annual["annual_total_usd_b"].idxmin(), "fiscal_year"]
     colors = [DEEP_TEAL if fy == max_fy else (CORAL if fy == min_fy else REGIME_COLORS[assign_macro_regime(fy)]) for fy in annual["fiscal_year"]]
-    x_labels = [fy.replace("FY", "") for fy in annual["fiscal_year"]]
-
-    fig = go.Figure(go.Bar(
-        x=x_labels,
-        y=annual["annual_total_usd_b"],
-        marker_color=colors,
-        text=[f"{v:.1f}" if compact_mode else f"${v:.2f}B" for v in annual["annual_total_usd_b"]],
-        textposition="outside",
-        textfont=dict(size=9.5 if compact_mode else 10.5, color=INK),
-        customdata=annual["regime"],
-        hovertemplate="<b>FY%{x}</b> (%{customdata})<br>Total: <b>$%{y:.2f}B</b><extra></extra>",
-    ))
+    labels = [fy.replace("FY", "") for fy in annual["fiscal_year"]]
     avg_b = float(annual["annual_total_usd_b"].mean())
-    fig.add_hline(y=avg_b, line_dash="dot", line_color=SLATE, annotation_text=f"Avg: ${avg_b:.2f}B", annotation_position="top left", annotation_font=dict(size=10, color=SLATE))
-    apply_chart_theme(fig, "Annual Remittance Totals (USD Billion)", "Fiscal Year", "Total ($B)", compact_mode=compact_mode, height=375)
-    fig.update_xaxes(tickangle=-35)
-    fig.update_yaxes(tickprefix="$", ticksuffix="B", range=[0, annual["annual_total_usd_b"].max() * 1.19])
+
+    if mobile_mode:
+        fig = go.Figure(go.Bar(
+            y=labels,
+            x=annual["annual_total_usd_b"],
+            orientation="h",
+            marker_color=colors,
+            text=[f" ${v:.2f}B" for v in annual["annual_total_usd_b"]],
+            textposition="outside",
+            textfont=dict(size=10, color=INK),
+            customdata=annual["regime"],
+            hovertemplate="<b>FY%{y}</b> (%{customdata})<br>Total: <b>$%{x:.2f}B</b><extra></extra>",
+        ))
+        fig.add_vline(x=avg_b, line_dash="dot", line_color=SLATE, annotation_text=f"Avg ${avg_b:.1f}B", annotation_position="top right", annotation_font=dict(size=10, color=SLATE))
+        apply_chart_theme(fig, "Annual Remittance Totals ($B)", "USD Billion", "", mobile_mode=True, height=370)
+        fig.update_xaxes(tickprefix="$", ticksuffix="B", range=[0, annual["annual_total_usd_b"].max() * 1.24])
+        fig.update_yaxes(autorange="reversed")
+    else:
+        fig = go.Figure(go.Bar(
+            x=labels,
+            y=annual["annual_total_usd_b"],
+            marker_color=colors,
+            text=[f"${v:.2f}B" for v in annual["annual_total_usd_b"]],
+            textposition="outside",
+            textfont=dict(size=10, color=INK),
+            customdata=annual["regime"],
+            hovertemplate="<b>FY%{x}</b> (%{customdata})<br>Total: <b>$%{y:.2f}B</b><extra></extra>",
+        ))
+        fig.add_hline(y=avg_b, line_dash="dot", line_color=SLATE, annotation_text=f"Avg: ${avg_b:.2f}B", annotation_position="top left", annotation_font=dict(size=10, color=SLATE))
+        apply_chart_theme(fig, "Annual Remittance Totals ($B)", "Fiscal Year", "Total ($B)", mobile_mode=False, height=375)
+        fig.update_xaxes(tickangle=-35)
+        fig.update_yaxes(tickprefix="$", ticksuffix="B", range=[0, annual["annual_total_usd_b"].max() * 1.19])
     return fig
 
 
-def build_annual_growth_fig(g_df: pd.DataFrame, compact_mode: bool) -> go.Figure:
-    """Build positive/negative diverging YoY growth bar chart."""
+def build_annual_growth_fig(g_df: pd.DataFrame, mobile_mode: bool) -> go.Figure:
+    """Build diverging YoY growth bar chart (horizontal on mobile to stop tick overlaps)."""
     g_colors = [DEEP_TEAL if v >= 0 else CORAL for v in g_df["yoy_growth_pct"]]
-    x_labels = [fy.replace("FY", "") for fy in g_df["fiscal_year"]]
-    fig = go.Figure(go.Bar(
-        x=x_labels,
-        y=g_df["yoy_growth_pct"],
-        marker_color=g_colors,
-        text=[f"{v:+.1f}%" for v in g_df["yoy_growth_pct"]],
-        textposition="outside",
-        textfont=dict(size=9.5 if compact_mode else 10.5, color=INK),
-        hovertemplate="<b>FY%{x}</b><br>YoY Growth: <b>%{y:+.2f}%</b><extra></extra>",
-    ))
-    fig.add_hline(y=0, line_color=INK, line_width=1.3)
-    y_min = min(-22.0, float(g_df["yoy_growth_pct"].min()) * 1.28)
-    y_max = max(42.0, float(g_df["yoy_growth_pct"].max()) * 1.22)
-    apply_chart_theme(fig, "Annual YoY Growth Rate (%)", "Fiscal Year", "YoY (%)", compact_mode=compact_mode, height=375)
-    fig.update_xaxes(tickangle=-35)
-    fig.update_yaxes(ticksuffix="%", range=[y_min, y_max])
+    labels = [fy.replace("FY", "") for fy in g_df["fiscal_year"]]
+    y_min = min(-24.0, float(g_df["yoy_growth_pct"].min()) * 1.32)
+    y_max = max(44.0, float(g_df["yoy_growth_pct"].max()) * 1.25)
+
+    if mobile_mode:
+        fig = go.Figure(go.Bar(
+            y=labels,
+            x=g_df["yoy_growth_pct"],
+            orientation="h",
+            marker_color=g_colors,
+            text=[f"{v:+.1f}%" for v in g_df["yoy_growth_pct"]],
+            textposition="outside",
+            textfont=dict(size=10, color=INK),
+            hovertemplate="<b>FY%{y}</b><br>YoY: <b>%{x:+.2f}%</b><extra></extra>",
+        ))
+        fig.add_vline(x=0, line_color=INK, line_width=1.2)
+        apply_chart_theme(fig, "Annual YoY Growth (%)", "YoY (%)", "", mobile_mode=True, height=360)
+        fig.update_xaxes(ticksuffix="%", range=[y_min, y_max])
+        fig.update_yaxes(autorange="reversed")
+    else:
+        fig = go.Figure(go.Bar(
+            x=labels,
+            y=g_df["yoy_growth_pct"],
+            marker_color=g_colors,
+            text=[f"{v:+.1f}%" for v in g_df["yoy_growth_pct"]],
+            textposition="outside",
+            textfont=dict(size=10, color=INK),
+            hovertemplate="<b>FY%{x}</b><br>YoY Growth: <b>%{y:+.2f}%</b><extra></extra>",
+        ))
+        fig.add_hline(y=0, line_color=INK, line_width=1.2)
+        apply_chart_theme(fig, "Annual YoY Growth (%)", "Fiscal Year", "YoY (%)", mobile_mode=False, height=375)
+        fig.update_xaxes(tickangle=-35)
+        fig.update_yaxes(ticksuffix="%", range=[y_min, y_max])
     return fig
 
 
-def build_seasonal_bar_fig(seasonal: pd.DataFrame, overall_mean: float, compact_mode: bool) -> go.Figure:
-    """Build tiered color-encoded calendar-month seasonal index bar chart."""
+def build_seasonal_bar_fig(seasonal: pd.DataFrame, overall_mean: float, mobile_mode: bool) -> go.Figure:
+    """Build tiered color-encoded calendar-month seasonal index chart (horizontal on mobile)."""
     colors = [
         DEEP_TEAL if idx >= 105.0 else (NAVY if idx >= 100.0 else STEEL)
         for idx in seasonal["seasonal_index_pct"]
     ]
-    fig = go.Figure(go.Bar(
-        x=seasonal["month_short"],
-        y=seasonal["mean_usd_m"],
-        marker_color=colors,
-        text=[f"{idx:.0f}%" if compact_mode else f"{idx:.1f}%" for idx in seasonal["seasonal_index_pct"]],
-        textposition="outside",
-        textfont=dict(size=9.5 if compact_mode else 10.5, color=INK),
-        customdata=np.stack([seasonal["seasonal_index_pct"], seasonal["cv_pct"].fillna(0.0)], axis=-1),
-        hovertemplate=(
-            "<b>%{x}</b><br>"
-            "Mean Inflow: <b>$%{y:,.2f}M</b><br>"
-            "Seasonal Index: <b>%{customdata[0]:.2f}%</b> | CV: %{customdata[1]:.2f}%<extra></extra>"
-        ),
-    ))
-    fig.add_hline(
-        y=overall_mean, line_dash="dash", line_color=CORAL,
-        annotation_text=f"Mean: ${overall_mean:,.0f}M (100%)",
-        annotation_position="top left", annotation_font=dict(size=10.5, color=CORAL),
-    )
-    apply_chart_theme(fig, "Calendar-Month Averages & Seasonal Tiers", "Calendar Month", "Mean ($M)", compact_mode=compact_mode, height=390)
-    fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",", range=[0, seasonal["mean_usd_m"].max() * 1.24])
+    custom_arr = np.stack([seasonal["seasonal_index_pct"], seasonal["cv_pct"].fillna(0.0)], axis=-1)
+
+    if mobile_mode:
+        fig = go.Figure(go.Bar(
+            y=seasonal["month_short"],
+            x=seasonal["mean_usd_m"],
+            orientation="h",
+            marker_color=colors,
+            text=[f" {idx:.1f}%" for idx in seasonal["seasonal_index_pct"]],
+            textposition="outside",
+            textfont=dict(size=10, color=INK),
+            customdata=custom_arr,
+            hovertemplate="<b>%{y}</b><br>Mean: <b>$%{x:,.2f}M</b><br>Index: <b>%{customdata[0]:.2f}%</b> | CV: %{customdata[1]:.2f}%<extra></extra>",
+        ))
+        fig.add_vline(x=overall_mean, line_dash="dash", line_color=CORAL, annotation_text=f"Mean ${overall_mean:,.0f}M", annotation_position="top right", annotation_font=dict(size=10, color=CORAL))
+        apply_chart_theme(fig, "Calendar-Month Mean & Index", "Mean Inflow ($M)", "", mobile_mode=True, height=400)
+        fig.update_xaxes(tickprefix="$", ticksuffix="M", tickformat=",", range=[0, seasonal["mean_usd_m"].max() * 1.26])
+        fig.update_yaxes(autorange="reversed")
+    else:
+        fig = go.Figure(go.Bar(
+            x=seasonal["month_short"],
+            y=seasonal["mean_usd_m"],
+            marker_color=colors,
+            text=[f"{idx:.1f}%" for idx in seasonal["seasonal_index_pct"]],
+            textposition="outside",
+            textfont=dict(size=10, color=INK),
+            customdata=custom_arr,
+            hovertemplate="<b>%{x}</b><br>Mean: <b>$%{y:,.2f}M</b><br>Index: <b>%{customdata[0]:.2f}%</b> | CV: %{customdata[1]:.2f}%<extra></extra>",
+        ))
+        fig.add_hline(y=overall_mean, line_dash="dash", line_color=CORAL, annotation_text=f"Mean: ${overall_mean:,.0f}M (100%)", annotation_position="top left", annotation_font=dict(size=10.5, color=CORAL))
+        apply_chart_theme(fig, "Calendar-Month Mean & Seasonal Index", "Calendar Month", "Mean ($M)", mobile_mode=False, height=390)
+        fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",", range=[0, seasonal["mean_usd_m"].max() * 1.24])
     return fig
 
 
-def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str], compact_mode: bool) -> go.Figure:
-    """Build mobile-friendly Fiscal-Year x Fiscal-Month heatmap with bottom colorbar."""
+def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str], mobile_mode: bool) -> go.Figure:
+    """Build Fiscal-Year x Fiscal-Month heatmap (transposed & simplified values on mobile)."""
     piv = df_sel.pivot_table(index="fiscal_year", columns="month", values="remittance_usd_million", aggfunc="mean")
     rows_present = [fy for fy in fy_order if fy in piv.index]
     cols_present = [m for m in FISCAL_MONTH_ORDER if m in piv.columns]
@@ -532,28 +604,48 @@ def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str], compact_mode: b
     piv.index = [fy.replace("FY", "") for fy in piv.index]
     piv.columns = [c[:3] for c in cols_present]
 
-    fig = px.imshow(
-        piv,
-        text_auto=".0f",
-        color_continuous_scale=["#F0F9FF", "#7DD3FC", "#2A9D8F", "#1B4965", "#0F2942"],
-        aspect="auto",
-        labels=dict(x="Fiscal Month (Jul–Jun)", y="Fiscal Year", color="USD M"),
-    )
-    fig.update_traces(
-        textfont=dict(size=8.5 if compact_mode else 10.5),
-        hovertemplate="<b>FY%{y} — %{x}</b><br>Inflow: <b>$%{z:,.2f}M</b><extra></extra>",
-    )
-    apply_chart_theme(fig, "Cross-Year Fiscal-Month Heatmap ($M)", "Fiscal Month (Jul–Jun)", "Fiscal Year", compact_mode=compact_mode, height=440)
+    colorscale = ["#F0F9FF", "#7DD3FC", "#2A9D8F", "#1B4965", "#0F2942"]
+    if mobile_mode:
+        # Transpose (12 months vertically x FY columns horizontally) + $B labels (e.g., 1.3) for 360px clarity
+        piv_t = piv.T
+        text_vals = (piv_t / 1000.0).round(1).astype(str).values
+        fig = px.imshow(
+            piv_t,
+            color_continuous_scale=colorscale,
+            aspect="auto",
+            labels=dict(x="Fiscal Year", y="Month", color="USD M"),
+        )
+        fig.update_traces(
+            text=text_vals,
+            texttemplate="%{text}",
+            textfont=dict(size=8.5),
+            hovertemplate="<b>FY%{x} — %{y}</b><br>Inflow: <b>$%{z:,.2f}M</b><extra></extra>",
+        )
+        apply_chart_theme(fig, "Fiscal-Month Heatmap ($B cells / $M hover)", "Fiscal Year", "", mobile_mode=True, height=450)
+        fig.update_xaxes(tickangle=-40)
+    else:
+        fig = px.imshow(
+            piv,
+            text_auto=".0f",
+            color_continuous_scale=colorscale,
+            aspect="auto",
+            labels=dict(x="Fiscal Month (Jul–Jun)", y="Fiscal Year", color="USD M"),
+        )
+        fig.update_traces(
+            textfont=dict(size=10.5),
+            hovertemplate="<b>FY%{y} — %{x}</b><br>Inflow: <b>$%{z:,.2f}M</b><extra></extra>",
+        )
+        apply_chart_theme(fig, "Cross-Year Fiscal-Month Heatmap ($M)", "Fiscal Month (Jul–Jun)", "Fiscal Year", mobile_mode=False, height=430)
+
     fig.update_coloraxes(
-        colorbar=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5, thickness=12, len=0.85, title=dict(text="USD Million", side="top"))
+        colorbar=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5, thickness=11, len=0.88, title=dict(text="USD Million", side="top"))
     )
-    fig.update_layout(margin=dict(b=88))
+    fig.update_layout(margin=dict(b=92))
     return fig
 
 
-def build_regime_boxplot_fig(df_sel: pd.DataFrame, group_by_col: str, show_points: bool, compact_mode: bool) -> go.Figure:
-    """Build interactive volatility & distribution boxplot across fiscal years or regimes."""
-    color_map = REGIME_COLORS if group_by_col == "regime" else None
+def build_regime_boxplot_fig(df_sel: pd.DataFrame, group_by_col: str, show_points: bool, mobile_mode: bool) -> go.Figure:
+    """Build dispersion & outlier boxplot colored by macroeconomic regime."""
     fig = px.box(
         df_sel,
         x=group_by_col,
@@ -563,20 +655,23 @@ def build_regime_boxplot_fig(df_sel: pd.DataFrame, group_by_col: str, show_point
         points="all" if show_points else "outliers",
         hover_data={"date": "|%b %Y", "remittance_usd_million": ":,.2f"},
     )
-    fig.update_traces(marker=dict(size=4.5, opacity=0.7))
+    fig.update_traces(marker=dict(size=4.0, opacity=0.72))
     x_lbl = "Macroeconomic Regime" if group_by_col == "regime" else "Fiscal Year"
-    apply_chart_theme(fig, f"Monthly Dispersion & Outliers by {x_lbl}", x_lbl, "Monthly Inflow ($M)", compact_mode=compact_mode, height=400)
+    apply_chart_theme(fig, f"Dispersion & Outliers by {x_lbl}", "", "Inflow ($M)", mobile_mode=mobile_mode, height=390)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",")
     if group_by_col == "fiscal_year":
         fig.update_xaxes(tickangle=-35)
-    fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5), margin=dict(b=78))
+    fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5, title_text=""), margin=dict(b=88))
     return fig
 
 
-def build_multiyear_lines_fig(df_sel: pd.DataFrame, compact_mode: bool) -> go.Figure:
-    """Compare Jul-Jun intra-year trajectories across fiscal years."""
+def build_multiyear_lines_fig(df_sel: pd.DataFrame, compare_fys: list[str], mobile_mode: bool) -> go.Figure:
+    """Compare selected fiscal years along the July-June fiscal cycle cleanly."""
+    sub = df_sel[df_sel["fiscal_year"].isin(compare_fys)]
+    if sub.empty:
+        sub = df_sel
     agg = (
-        df_sel.groupby(["fiscal_year", "fiscal_month_order", "month_short"], as_index=False)["remittance_usd_million"]
+        sub.groupby(["fiscal_year", "fiscal_month_order", "month_short"], as_index=False)["remittance_usd_million"]
         .mean()
         .sort_values(["fiscal_year", "fiscal_month_order"])
     )
@@ -586,22 +681,22 @@ def build_multiyear_lines_fig(df_sel: pd.DataFrame, compact_mode: bool) -> go.Fi
         y="remittance_usd_million",
         color="fiscal_year",
         markers=True,
-        color_discrete_sequence=px.colors.qualitative.Bold,
+        color_discrete_sequence=[CORAL, TEAL, AMBER, NAVY, INDIGO, STEEL],
         category_orders={"month_short": FISCAL_SHORT_ORDER},
     )
-    fig.update_traces(line=dict(width=2.0), marker=dict(size=4.5))
-    apply_chart_theme(fig, "Intra-Year Trajectory Overlay (July → June)", "Fiscal Month", "Inflow ($M)", compact_mode=compact_mode, height=400)
+    fig.update_traces(line=dict(width=2.2), marker=dict(size=4.5))
+    apply_chart_theme(fig, "Intra-Year Path Comparison (Jul → Jun)", "Fiscal Month", "Inflow ($M)", mobile_mode=mobile_mode, height=390)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",")
     fig.update_layout(
-        hovermode="x unified",
+        hovermode="closest" if mobile_mode else "x unified",
         legend=dict(orientation="h", yanchor="top", y=-0.20, xanchor="center", x=0.5, title_text=""),
-        margin=dict(b=84),
+        margin=dict(b=88),
     )
     return fig
 
 
-def build_mom_histogram_figs(df_sel: pd.DataFrame, compact_mode: bool) -> tuple[go.Figure, go.Figure]:
-    """Build MoM momentum bar chart and inflow frequency distribution histogram."""
+def build_mom_histogram_figs(df_sel: pd.DataFrame, mobile_mode: bool) -> tuple[go.Figure, go.Figure]:
+    """Build MoM momentum diverging bar chart and regime-stacked histogram."""
     if df_sel["date"].duplicated().any():
         df_m = df_sel.groupby("date", as_index=False)["remittance_usd_million"].mean().sort_values("date")
         df_m["mom_growth_pct"] = df_m["remittance_usd_million"].pct_change(1) * 100.0
@@ -617,22 +712,22 @@ def build_mom_histogram_figs(df_sel: pd.DataFrame, compact_mode: bool) -> tuple[
         hovertemplate="<b>%{x|%b %Y}</b><br>MoM Change: <b>%{y:+.2f}%</b><extra></extra>",
     ))
     fig_mom.add_hline(y=0, line_color=INK, line_width=1.1)
-    apply_chart_theme(fig_mom, "Month-over-Month Momentum Swings (%)", "Month", "MoM (%)", compact_mode=compact_mode, height=365)
+    apply_chart_theme(fig_mom, "Month-over-Month Swings (%)", "", "MoM (%)", mobile_mode=mobile_mode, height=355)
     fig_mom.update_yaxes(ticksuffix="%")
 
     fig_hist = px.histogram(
         df_sel,
         x="remittance_usd_million",
         color="regime",
-        nbins=18,
+        nbins=16,
         color_discrete_map=REGIME_COLORS,
         barmode="stack",
     )
     fig_hist.add_vline(x=float(df_sel["remittance_usd_million"].mean()), line_dash="dash", line_color=CORAL, annotation_text="Mean", annotation_position="top right")
-    fig_hist.add_vline(x=float(df_sel["remittance_usd_million"].median()), line_dash="dot", line_color=INK, annotation_text="Median", annotation_position="top left")
-    apply_chart_theme(fig_hist, "Inflow Distribution by Regime", "Monthly Inflow ($M)", "Count", compact_mode=compact_mode, height=365)
+    fig_hist.add_vline(x=float(df_sel["remittance_usd_million"].median()), line_dash="dot", line_color=INK, annotation_text="Med", annotation_position="top left")
+    apply_chart_theme(fig_hist, "Inflow Distribution by Regime", "Inflow ($M)", "Months", mobile_mode=mobile_mode, height=355)
     fig_hist.update_xaxes(tickprefix="$", ticksuffix="M", tickformat=",")
-    fig_hist.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.22, xanchor="center", x=0.5, title_text=""), margin=dict(b=78))
+    fig_hist.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5, title_text=""), margin=dict(b=86))
     return fig_mom, fig_hist
 
 
@@ -648,8 +743,8 @@ def render_kpi_strip(
     seasonal_top_str: str,
     is_synthetic: bool = False,
 ) -> None:
-    """Render responsive asymmetric focal KPI cards."""
-    cv_txt = f"Med ${med_m:,.2f}M · CV {cv_pct:.2f}%" if cv_pct is not None else f"Med ${med_m:,.2f}M"
+    """Render responsive focal KPI band."""
+    cv_txt = f"Med ${med_m:,.0f}M · CV {cv_pct:.1f}%" if cv_pct is not None else f"Med ${med_m:,.0f}M"
     spread_ratio = max_row["remittance_usd_million"] / min_row["remittance_usd_million"]
     anchor_lbl = "Simulated Volume (Synthetic Demo)" if is_synthetic else "Cumulative Formal Volume"
     obs_lbl = "simulated rows" if is_synthetic else "verified months"
@@ -661,19 +756,19 @@ def render_kpi_strip(
         <div class="kpi-anchor-sub">N = {n_obs:,} {obs_lbl} · {html.escape(decade_delta_str)}</div>
       </div>
       <div class="kpi-tile">
-        <div class="kpi-tile-label">Monthly Average &amp; Dispersion</div>
+        <div class="kpi-tile-label">Monthly Average</div>
         <div class="kpi-tile-value">${mean_m:,.2f}M</div>
         <div class="kpi-tile-sub">{html.escape(cv_txt)}</div>
       </div>
       <div class="kpi-tile">
-        <div class="kpi-tile-label">Peak vs. Trough Spread</div>
+        <div class="kpi-tile-label">Peak vs. Trough</div>
         <div class="kpi-tile-value">${max_row['remittance_usd_million']:,.2f}M</div>
         <div class="kpi-tile-sub">{max_row['date'].strftime('%b %Y')} vs. ${min_row['remittance_usd_million']:,.2f}M ({min_row['date'].strftime('%b %Y')}, {spread_ratio:.2f}x)</div>
       </div>
       <div class="kpi-tile">
-        <div class="kpi-tile-label">Descriptive Seasonal Peak</div>
+        <div class="kpi-tile-label">Seasonal Peak</div>
         <div class="kpi-tile-value">{html.escape(seasonal_top_str)}</div>
-        <div class="kpi-tile-sub">Index &gt; 100 indicates above-mean month</div>
+        <div class="kpi-tile-sub">Index &gt; 100 = above-mean month</div>
       </div>
     </div>
     """
@@ -696,48 +791,47 @@ def main() -> None:
 
     st.title("Bangladesh Workers' Remittance Observatory (2015–2025)")
 
-    # Top mobile-friendly quick controls (removes sidebar hunting on low-width screens)
-    qc1, qc2, qc3 = st.columns([1.3, 1.8, 0.85])
-    with qc1:
+    # Compact mobile-first control bar directly visible on phones without opening the sidebar
+    c_mode, c_regime, c_mob = st.columns([1.2, 1.5, 0.9])
+    with c_mode:
         dataset_mode = st.segmented_control(
-            "Dataset Source (Strictly Separate)",
+            "Dataset Source",
             options=dataset_options,
             default=dataset_options[0],
         ) or dataset_options[0]
-    with qc2:
+    with c_regime:
         regime = st.segmented_control(
-            "Macroeconomic Regime Lens",
-            options=["Full Decade", "FY16–19", "FY20–22", "FY23–25", "Custom"],
-            default="Full Decade",
-        ) or "Full Decade"
-    with qc3:
-        compact_mode = st.toggle("Mobile Compact View", value=False, help="Reduces chart text density, shortens labels, and tightens margins for narrow screens.")
+            "Macro Regime",
+            options=["All 10Y", "FY16–19", "FY20–22", "FY23–25", "Custom"],
+            default="All 10Y",
+        ) or "All 10Y"
+    with c_mob:
+        mobile_mode = st.toggle(
+            "Mobile View (Horizontal & Compact)",
+            value=False,
+            help="Flips bar charts horizontally, transposes heatmap cells to $B, condenses tables, and hides floating toolbars for phones.",
+        )
 
     is_synthetic = dataset_mode.startswith("Synthetic")
     active_path = synthetic_path if (is_synthetic and synthetic_path is not None) else official_path
     df_full = load_data(str(active_path))
     all_fys = sorted(df_full["fiscal_year"].unique())
 
-    if regime == "Full Decade":
-        preset_fys = all_fys
+    if regime == "All 10Y":
+        selected_fys = all_fys
     elif regime == "FY16–19":
-        preset_fys = all_fys[:4]
+        selected_fys = all_fys[:4]
     elif regime == "FY20–22":
-        preset_fys = all_fys[4:7]
+        selected_fys = all_fys[4:7]
     elif regime == "FY23–25":
-        preset_fys = all_fys[7:]
+        selected_fys = all_fys[7:]
     else:
-        preset_fys = all_fys
+        selected_fys = st.multiselect("Select Custom Fiscal Years", options=all_fys, default=all_fys)
 
     with st.sidebar:
-        st.header("Detailed Filters & Export")
-        selected_fys = st.multiselect(
-            "Fiscal Years (July–June)",
-            options=all_fys,
-            default=preset_fys,
-            disabled=(regime != "Custom"),
-        )
+        st.header("Additional Filters & Export")
         selected_months = st.multiselect("Calendar Months", options=CALENDAR_MONTH_ORDER, default=CALENDAR_MONTH_ORDER)
+        horizon = st.radio("Trajectory Horizon", options=["All Selected", "Last 5 Years", "Last 3 Years", "Last 1 Year"], index=0)
         st.subheader("Chart Overlays")
         show_ma = st.checkbox("12-Month Trailing Average", value=True)
         show_mean = st.checkbox("Selection Mean Line", value=True)
@@ -750,6 +844,15 @@ def main() -> None:
     df_sel = df_full[
         df_full["fiscal_year"].isin(selected_fys) & df_full["month"].isin(selected_months)
     ].copy()
+
+    if horizon != "All Selected" and not df_sel.empty:
+        max_dt = df_sel["date"].max()
+        years_back = {"Last 5 Years": 5, "Last 3 Years": 3, "Last 1 Year": 1}[horizon]
+        df_traj = df_sel[df_sel["date"] > (max_dt - pd.DateOffset(years=years_back))].copy()
+        if df_traj.empty:
+            df_traj = df_sel
+    else:
+        df_traj = df_sel
 
     with st.sidebar:
         st.divider()
@@ -765,8 +868,8 @@ def main() -> None:
     if is_synthetic:
         st.markdown(
             '<div class="scope-bar">'
-            '<span><strong>Active Mode:</strong> Isolated Synthetic Demo (<em>N</em> = 2,500, Seed 202506)</span>'
-            '<span><strong>Separation Rule:</strong> Kept completely separate from official findings</span>'
+            '<span><strong>Mode:</strong> Isolated Synthetic Demo (<em>N</em> = 2,500, Seed 202506)</span>'
+            '<span><strong>Separation:</strong> Kept strictly separate from official findings</span>'
             '<span><strong>Unit:</strong> USD Million</span>'
             '</div>',
             unsafe_allow_html=True,
@@ -798,7 +901,7 @@ def main() -> None:
         first_fy_b = float(annual.iloc[0]["annual_total_usd_b"])
         last_fy_b = float(annual.iloc[-1]["annual_total_usd_b"])
         span_pct = ((last_fy_b - first_fy_b) / first_fy_b) * 100.0
-        decade_delta_str = f"{annual.iloc[0]['fiscal_year']} (${first_fy_b:.2f}B) → {annual.iloc[-1]['fiscal_year']} (${last_fy_b:.2f}B, {span_pct:+.1f}%)"
+        decade_delta_str = f"{annual.iloc[0]['fiscal_year']} (${first_fy_b:.1f}B) → {annual.iloc[-1]['fiscal_year']} (${last_fy_b:.1f}B, {span_pct:+.1f}%)"
     else:
         decade_delta_str = f"{annual.iloc[0]['fiscal_year']} selected"
 
@@ -818,39 +921,42 @@ def main() -> None:
         is_synthetic=is_synthetic,
     )
 
+    p_cfg = get_plotly_config(mobile_mode)
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        "Trajectory & Growth",
-        "Seasonality & Heatmap",
-        "Regimes & Volatility",
-        "Optimized Tables",
+        "Trajectory",
+        "Seasonality",
+        "Regimes",
+        "Data Tables",
         "Scope & APA",
     ])
 
     with tab1:
-        st.plotly_chart(build_monthly_trend_fig(df_sel, show_ma, show_mean, show_milestones, compact_mode), width="stretch", config=PLOTLY_CONFIG)
+        st.plotly_chart(build_monthly_trend_fig(df_traj, show_ma, show_mean, show_milestones, mobile_mode), width="stretch", config=p_cfg)
         g_df = annual.dropna(subset=["yoy_growth_pct"])
         col_a, col_b = st.columns(2)
-        col_a.plotly_chart(build_annual_tot_fig(annual, compact_mode), width="stretch", config=PLOTLY_CONFIG)
+        col_a.plotly_chart(build_annual_tot_fig(annual, mobile_mode), width="stretch", config=p_cfg)
         with col_b:
             if g_df.empty:
                 st.info("FY2015-16 is the study baseline (FY2014-15 lies outside the study period). Include FY2016-17 or later for YoY growth.")
             else:
-                st.plotly_chart(build_annual_growth_fig(g_df, compact_mode), width="stretch", config=PLOTLY_CONFIG)
+                st.plotly_chart(build_annual_growth_fig(g_df, mobile_mode), width="stretch", config=p_cfg)
 
     with tab2:
         col_s1, col_s2 = st.columns([1.45, 1.0])
         with col_s1:
-            st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m, compact_mode), width="stretch", config=PLOTLY_CONFIG)
+            st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m, mobile_mode), width="stretch", config=p_cfg)
         with col_s2:
             st.markdown("#### Peak Month Drift")
-            st.caption("Tracks how annual highs moved from May–June (FY16–19) toward March–April (FY22–25).")
+            st.caption("Annual maxima shifted from May–June (FY16–19) toward March–April (FY22–25).")
             peak_df = compute_peak_month_drift(df_sel)
             st.dataframe(
                 peak_df,
                 width="stretch",
                 hide_index=True,
                 column_config={
-                    "Fiscal Year": st.column_config.TextColumn("Fiscal Yr", pinned=True),
+                    "Fiscal Year": st.column_config.TextColumn("FY", width="small"),
+                    "Peak": st.column_config.TextColumn("Mo", width="small"),
+                    "Date": st.column_config.TextColumn("Date", width="small"),
                     "Peak ($M)": st.column_config.ProgressColumn(
                         "Peak ($M)",
                         format="$%,.0fM",
@@ -860,52 +966,56 @@ def main() -> None:
                 },
             )
 
-        st.plotly_chart(build_heatmap_fig(df_sel, all_fys, compact_mode), width="stretch", config=PLOTLY_CONFIG)
+        st.plotly_chart(build_heatmap_fig(df_sel, all_fys, mobile_mode), width="stretch", config=p_cfg)
         st.markdown(
             '<div class="clarify-box">'
             '<h4>Seasonal Interpretation Clarification</h4>'
-            'Elevated seasonal indices in June (112.27%), May (109.83%), and March (105.53%) align contextually with June fiscal year-end settlements '
+            'Elevated indices in June (112.27%), May (109.83%), and March (105.53%) align contextually with June fiscal year-end settlements '
             'and moving lunar Eid festivals across the Gregorian calendar, representing historical averages rather than causal proof.'
             '</div>',
             unsafe_allow_html=True,
         )
 
     with tab3:
-        rc1, rc2 = st.columns([1.2, 1.0])
+        rc1, rc2 = st.columns([1.1, 1.1])
         with rc1:
             box_group = st.segmented_control(
                 "Group Distribution By",
                 options=["Fiscal Year", "Macro Regime"],
-                default="Fiscal Year",
+                default="Macro Regime" if mobile_mode else "Fiscal Year",
             ) or "Fiscal Year"
         with rc2:
             show_pts = st.toggle("Overlay Monthly Observations", value=not is_synthetic)
 
         grp_col = "regime" if box_group == "Macro Regime" else "fiscal_year"
-        st.plotly_chart(build_regime_boxplot_fig(df_sel, grp_col, show_pts, compact_mode), width="stretch", config=PLOTLY_CONFIG)
-        st.plotly_chart(build_multiyear_lines_fig(df_sel, compact_mode), width="stretch", config=PLOTLY_CONFIG)
+        st.plotly_chart(build_regime_boxplot_fig(df_sel, grp_col, show_pts, mobile_mode), width="stretch", config=p_cfg)
 
-        fig_mom, fig_hist = build_mom_histogram_figs(df_sel, compact_mode)
+        avail_fys = list(df_sel["fiscal_year"].unique())
+        default_cmp = [fy for fy in DEFAULT_BENCHMARK_FYS if fy in avail_fys] or avail_fys[:4]
+        compare_fys = st.multiselect(
+            "Compare Fiscal-Year Trajectories (Jul → Jun)",
+            options=avail_fys,
+            default=default_cmp,
+        )
+        st.plotly_chart(build_multiyear_lines_fig(df_sel, compare_fys, mobile_mode), width="stretch", config=p_cfg)
+
+        fig_mom, fig_hist = build_mom_histogram_figs(df_sel, mobile_mode)
         mc1, mc2 = st.columns(2)
-        mc1.plotly_chart(fig_mom, width="stretch", config=PLOTLY_CONFIG)
-        mc2.plotly_chart(fig_hist, width="stretch", config=PLOTLY_CONFIG)
+        mc1.plotly_chart(fig_mom, width="stretch", config=p_cfg)
+        mc2.plotly_chart(fig_hist, width="stretch", config=p_cfg)
 
     with tab4:
         annual_disp = annual.rename(columns={
             "fiscal_year": "Fiscal Year",
             "regime": "Macro Regime",
-            "months": "Months",
             "annual_total_usd_b": "Total ($B)",
             "monthly_mean_usd_m": "Mean ($M)",
             "monthly_std_usd_m": "SD ($M)",
-            "monthly_min_usd_m": "Min ($M)",
-            "monthly_max_usd_m": "Max ($M)",
             "yoy_growth_pct": "YoY (%)",
         })[["Fiscal Year", "Macro Regime", "Total ($B)", "Mean ($M)", "SD ($M)", "YoY (%)"]].round(2)
 
         seasonal_disp = seasonal.rename(columns={
             "month_short": "Month",
-            "n_years": "Years",
             "mean_usd_m": "Mean ($M)",
             "median_usd_m": "Median ($M)",
             "std_usd_m": "SD ($M)",
@@ -913,13 +1023,17 @@ def main() -> None:
             "cv_pct": "CV (%)",
         })[["Month", "Mean ($M)", "Median ($M)", "SD ($M)", "Index (%)", "CV (%)"]].round(2)
 
+        if mobile_mode:
+            annual_disp = annual_disp[["Fiscal Year", "Total ($B)", "YoY (%)"]]
+            seasonal_disp = seasonal_disp[["Month", "Mean ($M)", "Index (%)"]]
+
         st.markdown("#### Fiscal-Year Performance Summary")
         st.dataframe(
             annual_disp,
             width="stretch",
             hide_index=True,
             column_config={
-                "Fiscal Year": st.column_config.TextColumn("Fiscal Year", pinned=True),
+                "Fiscal Year": st.column_config.TextColumn("Fiscal Year", width="small"),
                 "Total ($B)": st.column_config.ProgressColumn(
                     "Total ($B)",
                     format="$%.2fB",
@@ -938,23 +1052,24 @@ def main() -> None:
             width="stretch",
             hide_index=True,
             column_config={
-                "Month": st.column_config.TextColumn("Month", pinned=True),
-                "Mean ($M)": st.column_config.NumberColumn("Mean ($M)", format="$%,.2fM"),
-                "Median ($M)": st.column_config.NumberColumn("Median ($M)", format="$%,.2fM"),
-                "SD ($M)": st.column_config.NumberColumn("SD ($M)", format="$%,.2fM"),
+                "Month": st.column_config.TextColumn("Month", width="small"),
+                "Mean ($M)": st.column_config.NumberColumn("Mean ($M)", format="$%,.1fM"),
+                "Median ($M)": st.column_config.NumberColumn("Median ($M)", format="$%,.1fM"),
+                "SD ($M)": st.column_config.NumberColumn("SD ($M)", format="$%,.1fM"),
                 "Index (%)": st.column_config.ProgressColumn(
-                    "Seasonal Index (%)",
-                    format="%.2f%%",
+                    "Index (%)",
+                    format="%.1f%%",
                     min_value=0,
                     max_value=float(max(120.0, seasonal_disp["Index (%)"].max() * 1.05)),
                 ),
-                "CV (%)": st.column_config.NumberColumn("CV (%)", format="%.2f%%"),
+                "CV (%)": st.column_config.NumberColumn("CV (%)", format="%.1f%%"),
             },
         )
 
-        st.markdown("#### Observation Explorer (Search & Month Filter)")
-        search_txt = st.text_input("Filter observations by Fiscal Year or Month (e.g., `2025` or `March`)", value="", placeholder="Type a year or month...")
+        st.markdown("#### Observation Explorer")
+        search_txt = st.text_input("Search by Year or Month (e.g., `2025` or `Mar`)", value="", placeholder="Type a year or month...")
         if is_synthetic:
+            cols_obs = ["Sim Date", "Month", "Simulated ($M)"] if mobile_mode else ["ID", "Sim Date", "Fiscal Year", "Month", "Simulated ($M)", "Origin"]
             df_disp = (
                 df_sel.assign(date=df_sel["date"].dt.strftime("%Y-%m-%d"))
                 .rename(columns={
@@ -964,11 +1079,11 @@ def main() -> None:
                     "month_short": "Month",
                     "remittance_usd_million": "Simulated ($M)",
                     "data_origin": "Origin",
-                })[["ID", "Sim Date", "Fiscal Year", "Month", "Simulated ($M)", "Origin"]]
+                })[cols_obs]
                 .round(2)
             )
-            pinned_col = "Sim Date"
         else:
+            cols_obs = ["Date", "Month", "Inflow ($M)", "MoM (%)"] if mobile_mode else ["Date", "Fiscal Year", "Month", "Inflow ($M)", "MoM (%)", "YoY (%)", "12-Mo Avg ($M)"]
             df_disp = (
                 df_sel.assign(date=df_sel["date"].dt.strftime("%Y-%m-%d"))
                 .rename(columns={
@@ -979,25 +1094,16 @@ def main() -> None:
                     "mom_growth_pct": "MoM (%)",
                     "yoy_same_month_growth_pct": "YoY (%)",
                     "rolling_12m_mean_usd_m": "12-Mo Avg ($M)",
-                })[["Date", "Fiscal Year", "Month", "Inflow ($M)", "MoM (%)", "YoY (%)", "12-Mo Avg ($M)"]]
+                })[cols_obs]
                 .round(2)
             )
-            pinned_col = "Date"
 
         if search_txt.strip():
             q = search_txt.strip().lower()
             mask = df_disp.astype(str).apply(lambda col: col.str.lower().str.contains(q, na=False)).any(axis=1)
             df_disp = df_disp[mask]
 
-        st.dataframe(
-            df_disp,
-            width="stretch",
-            hide_index=True,
-            height=340,
-            column_config={
-                pinned_col: st.column_config.TextColumn(pinned_col, pinned=True),
-            },
-        )
+        st.dataframe(df_disp, width="stretch", hide_index=True, height=330)
 
     with tab5:
         col_c1, col_c2 = st.columns(2)
