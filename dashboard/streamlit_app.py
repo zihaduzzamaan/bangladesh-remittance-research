@@ -242,44 +242,97 @@ CUSTOM_CSS = """
   }
   div[data-testid="stDataFrame"] { font-variant-numeric: tabular-nums; }
 
-  /* Keep Plotly responsive and keep interactive modebar buttons cleanly spaced above title */
+  /* Keep Plotly responsive and separate desktop horizontal hover bar vs mobile vertical 3-button rail */
   div[data-testid="stPlotlyChart"],
   div[data-testid="stPlotlyChart"] .js-plotly-plot,
   div[data-testid="stPlotlyChart"] .plot-container,
   div[data-testid="stPlotlyChart"] .svg-container {
     width: 100% !important;
     max-width: 100% !important;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom !important;
   }
-  div[data-testid="stPlotlyChart"] .modebar-container {
+  div[class*="st-key-desk_"] div[data-testid="stPlotlyChart"] .modebar-container {
     top: 2px !important;
-    right: 2px !important;
+    right: 4px !important;
+    left: auto !important;
     width: auto !important;
   }
-  div[data-testid="stPlotlyChart"] .modebar {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: flex-end !important;
-    gap: 4px !important;
+  div[class*="st-key-desk_"] div[data-testid="stPlotlyChart"] .modebar {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 2px !important;
     background: #FFFFFF !important;
     border: 1px solid #E2E8F0 !important;
     border-radius: 8px !important;
-    padding: 2px 6px !important;
+    padding: 2px 4px !important;
   }
-  div[data-testid="stPlotlyChart"] .modebar-group {
+  div[class*="st-key-desk_"] div[data-testid="stPlotlyChart"] .modebar-group {
     display: inline-flex !important;
+    flex-direction: row !important;
     align-items: center !important;
-    gap: 4px !important;
-    padding-left: 0 !important;
+    gap: 2px !important;
+    padding-left: 2px !important;
     float: none !important;
   }
-  div[data-testid="stPlotlyChart"] .modebar-btn {
-    min-width: 34px !important;
-    min-height: 34px !important;
+  div[class*="st-key-desk_"] div[data-testid="stPlotlyChart"] .modebar-btn {
+    min-width: 28px !important;
+    min-height: 28px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     border-radius: 6px !important;
+  }
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] svg,
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .draglayer,
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .nsewdrag {
+    touch-action: pan-y pinch-zoom !important;
+  }
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar-container {
+    top: 46px !important;
+    right: 2px !important;
+    left: auto !important;
+    width: 46px !important;
+  }
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar,
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar.vertical {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    width: 46px !important;
+    padding: 4px 3px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar-group {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    float: none !important;
+    background: transparent !important;
+  }
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar-btn {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px !important;
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* Automatic Desktop vs Mobile container switching (zero manual toggle) */
@@ -309,9 +362,12 @@ CUSTOM_CSS = """
       min-width: 100% !important;
       flex: 1 1 100% !important;
     }
-    div[data-testid="stPlotlyChart"] .modebar-btn {
-      min-width: 38px !important;
-      min-height: 38px !important;
+    button,
+    [role="tab"],
+    summary,
+    label {
+      touch-action: manipulation !important;
+      -webkit-tap-highlight-color: transparent;
     }
     .kpi-strip { grid-template-columns: 1fr 1fr; }
   }
@@ -385,12 +441,12 @@ def apply_chart_theme(
     mobile_mode: bool = False,
     height: int = 385,
 ) -> go.Figure:
-    """Apply consistent responsive typography with modebar headroom so buttons never overlap titles."""
+    """Apply responsive layout with Pan default and dedicated mobile right-rail margin."""
     t_size = 13.5 if mobile_mode else 15
     a_size = 10.5 if mobile_mode else 12
     tick_size = 10 if mobile_mode else 11
-    margins = dict(l=10, r=10, t=92, b=50) if mobile_mode else dict(l=36, r=16, t=78, b=48)
-    title_pad_t = 44 if mobile_mode else 30
+    margins = dict(l=10, r=56, t=54, b=50) if mobile_mode else dict(l=36, r=16, t=78, b=48)
+    title_pad_t = 12 if mobile_mode else 30
     h_eff = max(350, int(height * 0.96)) if mobile_mode else height
 
     fig.update_layout(
@@ -411,6 +467,8 @@ def apply_chart_theme(
         plot_bgcolor="#FFFFFF",
         height=h_eff,
         margin=margins,
+        dragmode="pan",
+        modebar=dict(orientation="v" if mobile_mode else "h", bgcolor="#FFFFFF"),
         hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#CBD5E1", font=dict(color=INK, size=12)),
         font=dict(family="Inter, Segoe UI, Arial, sans-serif", color=INK),
         uniformtext=dict(minsize=8, mode="show"),
@@ -418,10 +476,29 @@ def apply_chart_theme(
     return fig
 
 
-def get_plotly_config() -> dict:
-    """Keep touch-friendly Plotly zoom, pan, autoscale, reset, and PNG export active on all screens."""
+def get_plotly_config(mobile_mode: bool = False) -> dict:
+    """Configure mobile vertical rail (Reset, Capture, Fullscreen only) vs desktop hover bar."""
+    if mobile_mode:
+        return {
+            "displayModeBar": True,
+            "modeBarButtonsToRemove": [
+                "zoom2d",
+                "pan2d",
+                "select2d",
+                "lasso2d",
+                "zoomIn2d",
+                "zoomOut2d",
+                "autoScale2d",
+                "hoverClosestCartesian",
+                "hoverCompareCartesian",
+                "toggleSpikelines",
+            ],
+            "displaylogo": False,
+            "responsive": True,
+            "scrollZoom": False,
+        }
     return {
-        "displayModeBar": True,
+        "displayModeBar": "hover",
         "modeBarButtonsToRemove": ["select2d", "lasso2d", "zoomIn2d", "zoomOut2d"],
         "displaylogo": False,
         "responsive": True,
@@ -642,8 +719,8 @@ def build_annual_tot_fig(annual: pd.DataFrame, mobile_mode: bool) -> go.Figure:
             xanchor="center", yanchor="bottom",
             font=dict(size=10, color=SLATE), bgcolor="#FFFFFF",
         )
-        apply_chart_theme(fig, "Annual Remittance Totals ($B)", "USD Billion", "", mobile_mode=True, height=415)
-        fig.update_layout(margin=dict(t=102, b=50))
+        apply_chart_theme(fig, "Annual Remittance Totals ($B)", "USD Billion", "", mobile_mode=True, height=400)
+        fig.update_layout(margin=dict(t=76, b=50, r=56))
         fig.update_xaxes(tickprefix="$", ticksuffix="B", range=[0, max_b * 1.12])
         fig.update_yaxes(autorange="reversed")
     else:
@@ -735,8 +812,8 @@ def build_seasonal_bar_fig(seasonal: pd.DataFrame, overall_mean: float, mobile_m
             xanchor="center", yanchor="bottom",
             font=dict(size=10, color=CORAL), bgcolor="#FFFFFF",
         )
-        apply_chart_theme(fig, "Calendar-Month Mean & Index", "Mean Inflow ($M)", "", mobile_mode=True, height=445)
-        fig.update_layout(margin=dict(t=104, b=50))
+        apply_chart_theme(fig, "Calendar-Month Mean & Index", "Mean Inflow ($M)", "", mobile_mode=True, height=430)
+        fig.update_layout(margin=dict(t=78, b=50, r=56))
         fig.update_xaxes(tickprefix="$", ticksuffix="M", tickformat=",", range=[0, max_m * 1.12])
         fig.update_yaxes(autorange="reversed")
     else:
@@ -781,7 +858,7 @@ def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str], mobile_mode: bo
             textfont=dict(size=8.5),
             hovertemplate="<b>FY%{x} — %{y}</b><br>Inflow: <b>$%{z:,.2f}M</b><extra></extra>",
         )
-        apply_chart_theme(fig, "Fiscal-Month Heatmap ($B cells / $M hover)", "Fiscal Year", "", mobile_mode=True, height=505)
+        apply_chart_theme(fig, "Fiscal-Month Heatmap ($B cells / $M hover)", "Fiscal Year", "", mobile_mode=True, height=485)
         fig.update_xaxes(tickangle=-40, title_standoff=8)
         fig.update_coloraxes(
             colorbar=dict(
@@ -790,7 +867,7 @@ def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str], mobile_mode: bo
                 title=dict(text="USD Million", side="bottom", font=dict(size=10.5, color=SLATE)),
             )
         )
-        fig.update_layout(margin=dict(l=8, r=8, t=92, b=138))
+        fig.update_layout(margin=dict(l=8, r=56, t=58, b=138))
     else:
         fig = px.imshow(
             piv,
@@ -910,7 +987,10 @@ def build_mom_histogram_figs(df_sel: pd.DataFrame, mobile_mode: bool) -> tuple[g
     )
     apply_chart_theme(fig_hist, "Inflow Distribution by Regime", "Inflow ($M)", "Months", mobile_mode=mobile_mode, height=385)
     fig_hist.update_xaxes(tickprefix="$", ticksuffix="M", tickformat=",")
-    fig_hist.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5, title_text=""), margin=dict(t=98, b=88))
+    fig_hist.update_layout(
+        legend=dict(orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5, title_text=""),
+        margin=dict(t=76 if mobile_mode else 88, b=88),
+    )
     return fig_mom, fig_hist
 
 
@@ -1130,7 +1210,8 @@ def main() -> None:
         is_synthetic=is_synthetic,
     )
 
-    p_cfg = get_plotly_config()
+    p_cfg_desk = get_plotly_config(False)
+    p_cfg_mob = get_plotly_config(True)
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "Trajectory",
         "Seasonality",
@@ -1172,22 +1253,22 @@ def main() -> None:
         g_df = annual.dropna(subset=["yoy_growth_pct"])
 
         with st.container(key="desk_tab1"):
-            st.plotly_chart(build_monthly_trend_fig(df_traj, show_ma, show_mean, show_milestones, False), width="stretch", config=p_cfg, key="desk_traj_fig")
+            st.plotly_chart(build_monthly_trend_fig(df_traj, show_ma, show_mean, show_milestones, False), width="stretch", config=p_cfg_desk, key="desk_traj_fig")
             col_a, col_b = st.columns(2)
-            col_a.plotly_chart(build_annual_tot_fig(annual, False), width="stretch", config=p_cfg, key="desk_ann_tot_fig")
+            col_a.plotly_chart(build_annual_tot_fig(annual, False), width="stretch", config=p_cfg_desk, key="desk_ann_tot_fig")
             with col_b:
                 if g_df.empty:
                     st.info("FY2015-16 is the study baseline (FY2014-15 lies outside the study period). Include FY2016-17 or later for YoY growth.")
                 else:
-                    st.plotly_chart(build_annual_growth_fig(g_df, False), width="stretch", config=p_cfg, key="desk_ann_g_fig")
+                    st.plotly_chart(build_annual_growth_fig(g_df, False), width="stretch", config=p_cfg_desk, key="desk_ann_g_fig")
 
         with st.container(key="mob_tab1"):
-            st.plotly_chart(build_monthly_trend_fig(df_traj, show_ma, show_mean, show_milestones, True), width="stretch", config=p_cfg, key="mob_traj_fig")
-            st.plotly_chart(build_annual_tot_fig(annual, True), width="stretch", config=p_cfg, key="mob_ann_tot_fig")
+            st.plotly_chart(build_monthly_trend_fig(df_traj, show_ma, show_mean, show_milestones, True), width="stretch", config=p_cfg_mob, key="mob_traj_fig")
+            st.plotly_chart(build_annual_tot_fig(annual, True), width="stretch", config=p_cfg_mob, key="mob_ann_tot_fig")
             if g_df.empty:
                 st.info("FY2015-16 is the study baseline (FY2014-15 lies outside the study period). Include FY2016-17 or later for YoY growth.")
             else:
-                st.plotly_chart(build_annual_growth_fig(g_df, True), width="stretch", config=p_cfg, key="mob_ann_g_fig")
+                st.plotly_chart(build_annual_growth_fig(g_df, True), width="stretch", config=p_cfg_mob, key="mob_ann_g_fig")
 
     with tab2:
         peak_df = compute_peak_month_drift(df_sel)
@@ -1206,19 +1287,19 @@ def main() -> None:
         with st.container(key="desk_tab2"):
             col_s1, col_s2 = st.columns([1.45, 1.0])
             with col_s1:
-                st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m, False), width="stretch", config=p_cfg, key="desk_seas_bar_fig")
+                st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m, False), width="stretch", config=p_cfg_desk, key="desk_seas_bar_fig")
             with col_s2:
                 st.markdown("#### Peak Month Drift")
                 st.caption("Annual maxima shifted from May–June (FY16–19) toward March–April (FY22–25).")
                 st.dataframe(peak_df, width="stretch", hide_index=True, column_config=peak_cfg)
-            st.plotly_chart(build_heatmap_fig(df_sel, all_fys, False), width="stretch", config=p_cfg, key="desk_heat_fig")
+            st.plotly_chart(build_heatmap_fig(df_sel, all_fys, False), width="stretch", config=p_cfg_desk, key="desk_heat_fig")
 
         with st.container(key="mob_tab2"):
-            st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m, True), width="stretch", config=p_cfg, key="mob_seas_bar_fig")
+            st.plotly_chart(build_seasonal_bar_fig(seasonal, mean_m, True), width="stretch", config=p_cfg_mob, key="mob_seas_bar_fig")
             st.markdown("#### Peak Month Drift")
             st.caption("Annual maxima shifted from May–June (FY16–19) toward March–April (FY22–25).")
             st.dataframe(peak_df, width="stretch", hide_index=True, column_config=peak_cfg)
-            st.plotly_chart(build_heatmap_fig(df_sel, all_fys, True), width="stretch", config=p_cfg, key="mob_heat_fig")
+            st.plotly_chart(build_heatmap_fig(df_sel, all_fys, True), width="stretch", config=p_cfg_mob, key="mob_heat_fig")
 
         st.markdown(
             '<div class="clarify-box">'
@@ -1245,9 +1326,9 @@ def main() -> None:
         default_cmp = [fy for fy in DEFAULT_BENCHMARK_FYS if fy in avail_fys] or avail_fys[:4]
 
         with st.container(key="desk_tab3_box"):
-            st.plotly_chart(build_regime_boxplot_fig(df_sel, grp_col, show_pts, False), width="stretch", config=p_cfg, key="desk_box_fig")
+            st.plotly_chart(build_regime_boxplot_fig(df_sel, grp_col, show_pts, False), width="stretch", config=p_cfg_desk, key="desk_box_fig")
         with st.container(key="mob_tab3_box"):
-            st.plotly_chart(build_regime_boxplot_fig(df_sel, grp_col, show_pts, True), width="stretch", config=p_cfg, key="mob_box_fig")
+            st.plotly_chart(build_regime_boxplot_fig(df_sel, grp_col, show_pts, True), width="stretch", config=p_cfg_mob, key="mob_box_fig")
 
         compare_fys = st.pills(
             "Compare Fiscal-Year Trajectories (Jul → Jun)",
@@ -1260,15 +1341,15 @@ def main() -> None:
         fig_mom_m, fig_hist_m = build_mom_histogram_figs(df_sel, True)
 
         with st.container(key="desk_tab3_rest"):
-            st.plotly_chart(build_multiyear_lines_fig(df_sel, compare_fys, False), width="stretch", config=p_cfg, key="desk_cmp_fig")
+            st.plotly_chart(build_multiyear_lines_fig(df_sel, compare_fys, False), width="stretch", config=p_cfg_desk, key="desk_cmp_fig")
             mc1, mc2 = st.columns(2)
-            mc1.plotly_chart(fig_mom_d, width="stretch", config=p_cfg, key="desk_mom_fig")
-            mc2.plotly_chart(fig_hist_d, width="stretch", config=p_cfg, key="desk_hist_fig")
+            mc1.plotly_chart(fig_mom_d, width="stretch", config=p_cfg_desk, key="desk_mom_fig")
+            mc2.plotly_chart(fig_hist_d, width="stretch", config=p_cfg_desk, key="desk_hist_fig")
 
         with st.container(key="mob_tab3_rest"):
-            st.plotly_chart(build_multiyear_lines_fig(df_sel, compare_fys, True), width="stretch", config=p_cfg, key="mob_cmp_fig")
-            st.plotly_chart(fig_mom_m, width="stretch", config=p_cfg, key="mob_mom_fig")
-            st.plotly_chart(fig_hist_m, width="stretch", config=p_cfg, key="mob_hist_fig")
+            st.plotly_chart(build_multiyear_lines_fig(df_sel, compare_fys, True), width="stretch", config=p_cfg_mob, key="mob_cmp_fig")
+            st.plotly_chart(fig_mom_m, width="stretch", config=p_cfg_mob, key="mob_mom_fig")
+            st.plotly_chart(fig_hist_m, width="stretch", config=p_cfg_mob, key="mob_hist_fig")
 
     with tab4:
         annual_disp_full = annual.rename(columns={
@@ -1384,7 +1465,7 @@ def main() -> None:
                 "- **Full APA 7th Edition:** Both in-text citations and the alphabetical unnumbered reference list in the paper and notebook conform to APA 7th."
             )
 
-    # Lightweight breakpoint resize sync so desktop <-> mobile resizing immediately refits Plotly SVGs
+    # Responsive breakpoint resize sync + mobile vertical-scroll mistouch prevention
     st.html(
         """<script>
         (function() {
@@ -1410,6 +1491,58 @@ def main() -> None:
               setTimeout(syncPlots, 90);
             }
           });
+
+          // Prevent accidental pan/tap mistouches while scrolling vertically on touchscreens
+          var scrollCooldownUntil = 0;
+          var touchState = null;
+          document.addEventListener("scroll", function() {
+            scrollCooldownUntil = Date.now() + 280;
+          }, { capture: true, passive: true });
+
+          document.addEventListener("touchstart", function(e) {
+            if (!mq.matches || e.touches.length !== 1) {
+              touchState = null;
+              return;
+            }
+            var t = e.touches[0];
+            var plot = e.target && e.target.closest && e.target.closest(".js-plotly-plot");
+            var onBar = e.target && e.target.closest && e.target.closest(".modebar");
+            touchState = {
+              sx: t.clientX,
+              sy: t.clientY,
+              moved: false,
+              mode: (plot && !onBar && Date.now() < scrollCooldownUntil) ? "scroll" : null,
+              inPlot: !!(plot && !onBar),
+            };
+            if (touchState.mode === "scroll") {
+              e.stopPropagation();
+            }
+          }, { capture: true, passive: true });
+
+          document.addEventListener("touchmove", function(e) {
+            if (!mq.matches || !touchState || e.touches.length !== 1) return;
+            var t = e.touches[0];
+            var dx = Math.abs(t.clientX - touchState.sx);
+            var dy = Math.abs(t.clientY - touchState.sy);
+            if (dx > 6 || dy > 6) touchState.moved = true;
+            if (touchState.inPlot) {
+              if (!touchState.mode && (dx > 6 || dy > 6)) {
+                touchState.mode = dy >= dx * 1.15 ? "scroll" : "pan";
+              }
+              if (touchState.mode === "scroll") {
+                e.stopPropagation();
+              }
+            }
+          }, { capture: true, passive: true });
+
+          document.addEventListener("click", function(e) {
+            if (!mq.matches) return;
+            var inChart = e.target && e.target.closest && e.target.closest('[data-testid="stPlotlyChart"]');
+            if (inChart && (Date.now() < scrollCooldownUntil || (touchState && touchState.moved))) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }, true);
         })();
         </script>""",
         unsafe_allow_javascript=True,
