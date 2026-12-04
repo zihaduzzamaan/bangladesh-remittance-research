@@ -242,7 +242,7 @@ CUSTOM_CSS = """
   }
   div[data-testid="stDataFrame"] { font-variant-numeric: tabular-nums; }
 
-  /* Keep Plotly responsive and separate desktop horizontal hover bar vs mobile vertical 3-button rail */
+  /* Keep Plotly responsive with clean single-row horizontal toolbar aligned to title baseline */
   div[data-testid="stPlotlyChart"],
   div[data-testid="stPlotlyChart"] .js-plotly-plot,
   div[data-testid="stPlotlyChart"] .plot-container,
@@ -251,88 +251,70 @@ CUSTOM_CSS = """
     max-width: 100% !important;
     touch-action: pan-y pinch-zoom !important;
   }
-  div[class*="st-key-desk_"] div[data-testid="stPlotlyChart"] .modebar-container {
-    top: 2px !important;
-    right: 4px !important;
-    left: auto !important;
-    width: auto !important;
-  }
-  div[class*="st-key-desk_"] div[data-testid="stPlotlyChart"] .modebar {
-    display: inline-flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 2px !important;
-    background: #FFFFFF !important;
-    border: 1px solid #E2E8F0 !important;
-    border-radius: 8px !important;
-    padding: 2px 4px !important;
-  }
-  div[class*="st-key-desk_"] div[data-testid="stPlotlyChart"] .modebar-group {
-    display: inline-flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 2px !important;
-    padding-left: 2px !important;
-    float: none !important;
-  }
-  div[class*="st-key-desk_"] div[data-testid="stPlotlyChart"] .modebar-btn {
-    min-width: 28px !important;
-    min-height: 28px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    border-radius: 6px !important;
-  }
   div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] svg,
   div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .draglayer,
   div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .nsewdrag {
     touch-action: pan-y pinch-zoom !important;
   }
-  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar-container {
-    top: 46px !important;
-    right: 2px !important;
+  div[data-testid="stPlotlyChart"] .modebar-container {
+    top: 5px !important;
+    right: 4px !important;
     left: auto !important;
-    width: 46px !important;
+    width: auto !important;
   }
-  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar,
-  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar.vertical {
-    display: flex !important;
-    flex-direction: column !important;
+  div[data-testid="stPlotlyChart"] .modebar,
+  div[data-testid="stPlotlyChart"] .modebar.vertical {
+    display: inline-flex !important;
+    flex-direction: row !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
-    gap: 4px !important;
-    width: 46px !important;
-    padding: 4px 3px !important;
+    gap: 2px !important;
+    width: auto !important;
+    height: 38px !important;
+    padding: 2px 4px !important;
     background: #FFFFFF !important;
     border: 1px solid #E2E8F0 !important;
     border-radius: 8px !important;
     box-shadow: none !important;
   }
-  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar-group {
-    display: flex !important;
-    flex-direction: column !important;
+  div[data-testid="stPlotlyChart"] .modebar-group {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
-    gap: 4px !important;
+    gap: 2px !important;
     padding: 0 !important;
     margin: 0 !important;
-    width: 100% !important;
+    width: auto !important;
     float: none !important;
     background: transparent !important;
   }
-  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar-btn {
-    width: 40px !important;
-    min-width: 40px !important;
-    height: 40px !important;
-    min-height: 40px !important;
+  div[data-testid="stPlotlyChart"] .modebar-btn {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
     padding: 0 !important;
     margin: 0 !important;
-    display: flex !important;
+    display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     border-radius: 6px !important;
     touch-action: manipulation !important;
     -webkit-tap-highlight-color: transparent;
+  }
+  div[data-testid="stPlotlyChart"] .modebar-btn svg path {
+    fill: #475569 !important;
+  }
+  div[data-testid="stPlotlyChart"] .modebar-btn:hover svg path,
+  div[data-testid="stPlotlyChart"] .modebar-btn.active svg path {
+    fill: #1B4965 !important;
+  }
+  div[class*="st-key-mob_"] div[data-testid="stPlotlyChart"] .modebar-btn {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
   }
 
   /* Automatic Desktop vs Mobile container switching (zero manual toggle) */
@@ -441,12 +423,12 @@ def apply_chart_theme(
     mobile_mode: bool = False,
     height: int = 385,
 ) -> go.Figure:
-    """Apply responsive layout with Pan default and dedicated mobile right-rail margin."""
-    t_size = 13.5 if mobile_mode else 15
+    """Apply responsive layout with Pan default and title aligned horizontally with modebar."""
+    t_size = 13 if mobile_mode else 15
     a_size = 10.5 if mobile_mode else 12
     tick_size = 10 if mobile_mode else 11
-    margins = dict(l=10, r=56, t=54, b=50) if mobile_mode else dict(l=36, r=16, t=78, b=48)
-    title_pad_t = 12 if mobile_mode else 30
+    margins = dict(l=10, r=10, t=56, b=50) if mobile_mode else dict(l=36, r=16, t=60, b=48)
+    title_pad_t = 15 if mobile_mode else 14
     h_eff = max(350, int(height * 0.96)) if mobile_mode else height
 
     fig.update_layout(
@@ -468,7 +450,7 @@ def apply_chart_theme(
         height=h_eff,
         margin=margins,
         dragmode="pan",
-        modebar=dict(orientation="v" if mobile_mode else "h", bgcolor="#FFFFFF"),
+        modebar=dict(orientation="h", bgcolor="#FFFFFF"),
         hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#CBD5E1", font=dict(color=INK, size=12)),
         font=dict(family="Inter, Segoe UI, Arial, sans-serif", color=INK),
         uniformtext=dict(minsize=8, mode="show"),
@@ -477,7 +459,7 @@ def apply_chart_theme(
 
 
 def get_plotly_config(mobile_mode: bool = False) -> dict:
-    """Configure mobile vertical rail (Reset, Capture, Fullscreen only) vs desktop hover bar."""
+    """Configure mobile horizontal 3-button rail (Reset, Capture, Fullscreen only) vs desktop hover bar."""
     if mobile_mode:
         return {
             "displayModeBar": True,
@@ -678,7 +660,8 @@ def build_monthly_trend_fig(
             annotation_font=dict(size=10, color=SLATE),
         )
 
-    apply_chart_theme(fig, "Monthly Remittance Trajectory", "", "USD Million", mobile_mode=mobile_mode, height=425 if not mobile_mode else 390)
+    t_label = "Monthly Trajectory" if mobile_mode else "Monthly Remittance Trajectory"
+    apply_chart_theme(fig, t_label, "", "USD Million", mobile_mode=mobile_mode, height=425 if not mobile_mode else 390)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",")
     fig.update_layout(
         hovermode="closest" if mobile_mode else "x unified",
@@ -719,8 +702,8 @@ def build_annual_tot_fig(annual: pd.DataFrame, mobile_mode: bool) -> go.Figure:
             xanchor="center", yanchor="bottom",
             font=dict(size=10, color=SLATE), bgcolor="#FFFFFF",
         )
-        apply_chart_theme(fig, "Annual Remittance Totals ($B)", "USD Billion", "", mobile_mode=True, height=400)
-        fig.update_layout(margin=dict(t=76, b=50, r=56))
+        apply_chart_theme(fig, "Annual Totals ($B)", "USD Billion", "", mobile_mode=True, height=400)
+        fig.update_layout(margin=dict(t=76, b=50, r=10))
         fig.update_xaxes(tickprefix="$", ticksuffix="B", range=[0, max_b * 1.12])
         fig.update_yaxes(autorange="reversed")
     else:
@@ -812,8 +795,8 @@ def build_seasonal_bar_fig(seasonal: pd.DataFrame, overall_mean: float, mobile_m
             xanchor="center", yanchor="bottom",
             font=dict(size=10, color=CORAL), bgcolor="#FFFFFF",
         )
-        apply_chart_theme(fig, "Calendar-Month Mean & Index", "Mean Inflow ($M)", "", mobile_mode=True, height=430)
-        fig.update_layout(margin=dict(t=78, b=50, r=56))
+        apply_chart_theme(fig, "Seasonal Mean & Index", "Mean Inflow ($M)", "", mobile_mode=True, height=430)
+        fig.update_layout(margin=dict(t=78, b=50, r=10))
         fig.update_xaxes(tickprefix="$", ticksuffix="M", tickformat=",", range=[0, max_m * 1.12])
         fig.update_yaxes(autorange="reversed")
     else:
@@ -858,7 +841,7 @@ def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str], mobile_mode: bo
             textfont=dict(size=8.5),
             hovertemplate="<b>FY%{x} — %{y}</b><br>Inflow: <b>$%{z:,.2f}M</b><extra></extra>",
         )
-        apply_chart_theme(fig, "Fiscal-Month Heatmap ($B cells / $M hover)", "Fiscal Year", "", mobile_mode=True, height=485)
+        apply_chart_theme(fig, "Fiscal-Month Heatmap ($B)", "Fiscal Year", "", mobile_mode=True, height=485)
         fig.update_xaxes(tickangle=-40, title_standoff=8)
         fig.update_coloraxes(
             colorbar=dict(
@@ -867,7 +850,7 @@ def build_heatmap_fig(df_sel: pd.DataFrame, fy_order: list[str], mobile_mode: bo
                 title=dict(text="USD Million", side="bottom", font=dict(size=10.5, color=SLATE)),
             )
         )
-        fig.update_layout(margin=dict(l=8, r=56, t=58, b=138))
+        fig.update_layout(margin=dict(l=8, r=10, t=58, b=138))
     else:
         fig = px.imshow(
             piv,
@@ -905,7 +888,8 @@ def build_regime_boxplot_fig(df_sel: pd.DataFrame, group_by_col: str, show_point
     )
     fig.update_traces(marker=dict(size=4.0, opacity=0.72))
     x_lbl = "Macroeconomic Regime" if group_by_col == "regime" else "Fiscal Year"
-    apply_chart_theme(fig, f"Dispersion & Outliers by {x_lbl}", "", "Inflow ($M)", mobile_mode=mobile_mode, height=415)
+    t_box = f"Dispersion by {'Regime' if group_by_col == 'regime' else 'Fiscal Year'}" if mobile_mode else f"Dispersion & Outliers by {x_lbl}"
+    apply_chart_theme(fig, t_box, "", "Inflow ($M)", mobile_mode=mobile_mode, height=415)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",")
     if group_by_col == "fiscal_year":
         fig.update_xaxes(tickangle=-40 if mobile_mode else -35)
@@ -935,7 +919,8 @@ def build_multiyear_lines_fig(df_sel: pd.DataFrame, compare_fys: list[str], mobi
         category_orders={"month_short": FISCAL_SHORT_ORDER},
     )
     fig.update_traces(line=dict(width=2.2), marker=dict(size=4.5))
-    apply_chart_theme(fig, "Intra-Year Path Comparison (Jul → Jun)", "Fiscal Month", "Inflow ($M)", mobile_mode=mobile_mode, height=415)
+    t_cmp = "Intra-Year Path (Jul–Jun)" if mobile_mode else "Intra-Year Path Comparison (Jul → Jun)"
+    apply_chart_theme(fig, t_cmp, "Fiscal Month", "Inflow ($M)", mobile_mode=mobile_mode, height=415)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", tickformat=",")
     fig.update_layout(
         hovermode="closest" if mobile_mode else "x unified",
@@ -962,7 +947,7 @@ def build_mom_histogram_figs(df_sel: pd.DataFrame, mobile_mode: bool) -> tuple[g
         hovertemplate="<b>%{x|%b %Y}</b><br>MoM Change: <b>%{y:+.2f}%</b><extra></extra>",
     ))
     fig_mom.add_hline(y=0, line_color=INK, line_width=1.1)
-    apply_chart_theme(fig_mom, "Month-over-Month Swings (%)", "", "MoM (%)", mobile_mode=mobile_mode, height=380)
+    apply_chart_theme(fig_mom, "MoM Swings (%)" if mobile_mode else "Month-over-Month Swings (%)", "", "MoM (%)", mobile_mode=mobile_mode, height=380)
     fig_mom.update_yaxes(ticksuffix="%")
 
     mean_v = float(df_sel["remittance_usd_million"].mean())
@@ -985,7 +970,7 @@ def build_mom_histogram_figs(df_sel: pd.DataFrame, mobile_mode: bool) -> tuple[g
         x=med_v, y=0.96, xref="x", yref="paper", text=f"Med ${med_v:,.0f}M",
         showarrow=False, xanchor="right", yanchor="top", font=dict(size=9.5, color=INK), bgcolor="#FFFFFF",
     )
-    apply_chart_theme(fig_hist, "Inflow Distribution by Regime", "Inflow ($M)", "Months", mobile_mode=mobile_mode, height=385)
+    apply_chart_theme(fig_hist, "Inflow Distribution" if mobile_mode else "Inflow Distribution by Regime", "Inflow ($M)", "Months", mobile_mode=mobile_mode, height=385)
     fig_hist.update_xaxes(tickprefix="$", ticksuffix="M", tickformat=",")
     fig_hist.update_layout(
         legend=dict(orientation="h", yanchor="top", y=-0.24, xanchor="center", x=0.5, title_text=""),
